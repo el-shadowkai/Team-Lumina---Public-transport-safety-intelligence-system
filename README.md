@@ -1,0 +1,5 @@
+Project overview
+Features
+Architecture
+Setup instructions
+Demo scenarios

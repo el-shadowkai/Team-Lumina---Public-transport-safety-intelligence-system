@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+streamlit
+streamlit-folium
+pandas
+numpy
+scikit-learn
+ultralytics
+opencv-python
+sqlalchemy
+geopy
