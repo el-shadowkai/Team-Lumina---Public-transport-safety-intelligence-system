@@ -1,320 +1,167 @@
 import streamlit as st
-
-st.set_page_config(
-    page_title="SafeSphere — Authority Dashboard",
-    page_icon="🚔",
-    layout="wide",
-    initial_sidebar_state="collapsed",
-)
-
-# ─────────────────────────────────────────────────────────────────────────────
-# GLOBAL CSS
-# ─────────────────────────────────────────────────────────────────────────────
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap');
-
-html, body, [class*="css"] {
-    font-family: 'JetBrains Mono', monospace;
-    background: #020812;
-    color: #c9d1e0;
-}
-.stApp { background: #020812; }
-#MainMenu, footer, header { visibility: hidden; }
-.block-container { padding-top: 1.5rem; padding-bottom: 3rem; max-width: 1400px; }
-
-/* ── scan-line atmosphere ── */
-.stApp::before {
-    content: '';
-    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(0,255,180,0.012) 2px,
-        rgba(0,255,180,0.012) 4px
-    );
-    pointer-events: none;
-    z-index: 0;
-}
-
-/* ── header bar ── */
-.auth-header {
-    display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 1px solid rgba(0,255,180,0.18);
-    padding-bottom: 1rem; margin-bottom: 1.6rem;
-}
-.auth-title {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 2.2rem; font-weight: 700;
-    color: #00ffb4;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    text-shadow: 0 0 24px rgba(0,255,180,0.55);
-}
-.auth-sub {
-    font-size: 0.68rem; color: #3a7a6a;
-    letter-spacing: 0.2em; text-transform: uppercase; margin-top: 2px;
-}
-.live-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(0,255,180,0.08);
-    border: 1px solid rgba(0,255,180,0.3);
-    color: #00ffb4; font-size: 0.7rem;
-    padding: 4px 12px; border-radius: 4px;
-    letter-spacing: 0.12em; text-transform: uppercase;
-    animation: pulse-badge 2s ease-in-out infinite;
-}
-.live-dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: #00ffb4;
-    animation: blink 1.1s ease-in-out infinite;
-}
-@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
-@keyframes pulse-badge { 0%,100%{box-shadow:0 0 0 0 rgba(0,255,180,0.3)} 50%{box-shadow:0 0 0 6px rgba(0,255,180,0)} }
-
-/* ── stat cards ── */
-.stat-row { display: flex; gap: 1rem; margin-bottom: 1.4rem; flex-wrap: wrap; }
-.stat-card {
-    flex: 1 1 140px;
-    background: rgba(0,255,180,0.04);
-    border: 1px solid rgba(0,255,180,0.14);
-    border-radius: 8px;
-    padding: 1rem 1.2rem;
-    position: relative; overflow: hidden;
-    transition: border-color 0.2s;
-}
-.stat-card:hover { border-color: rgba(0,255,180,0.4); }
-.stat-card::after {
-    content: ''; position: absolute; top: 0; left: 0;
-    width: 3px; height: 100%;
-    background: linear-gradient(180deg, #00ffb4, transparent);
-}
-.stat-card.red::after   { background: linear-gradient(180deg, #ff4444, transparent); }
-.stat-card.amber::after { background: linear-gradient(180deg, #ffaa00, transparent); }
-.stat-card.blue::after  { background: linear-gradient(180deg, #38bdf8, transparent); }
-.stat-val {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 2.4rem; font-weight: 700;
-    line-height: 1; color: #00ffb4;
-}
-.stat-card.red   .stat-val { color: #ff4444; }
-.stat-card.amber .stat-val { color: #ffaa00; }
-.stat-card.blue  .stat-val { color: #38bdf8; }
-.stat-lbl { font-size: 0.65rem; color: #4a7a6a; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 4px; }
-
-/* ── alert table ── */
-.alert-row {
-    display: flex; align-items: center; gap: 0.8rem;
-    background: rgba(255,255,255,0.025);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 6px;
-    padding: 0.75rem 1rem;
-    margin-bottom: 0.5rem;
-    transition: all 0.2s;
-    font-size: 0.82rem;
-}
-.alert-row:hover { background: rgba(0,255,180,0.04); border-color: rgba(0,255,180,0.2); }
-.alert-row.sos   { border-left: 3px solid #ff4444; }
-.alert-row.dev   { border-left: 3px solid #ffaa00; }
-.alert-row.dist  { border-left: 3px solid #a78bfa; }
-.alert-row.info  { border-left: 3px solid #38bdf8; }
-
-.badge-sos  { background: rgba(255,68,68,0.15);  color: #ff4444;  border: 1px solid rgba(255,68,68,0.3);  padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; letter-spacing: 0.06em; white-space: nowrap; }
-.badge-dev  { background: rgba(255,170,0,0.12);  color: #ffaa00;  border: 1px solid rgba(255,170,0,0.3);  padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; letter-spacing: 0.06em; white-space: nowrap; }
-.badge-dist { background: rgba(167,139,250,0.12); color: #a78bfa; border: 1px solid rgba(167,139,250,0.3); padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; letter-spacing: 0.06em; white-space: nowrap; }
-.badge-info { background: rgba(56,189,248,0.12); color: #38bdf8;  border: 1px solid rgba(56,189,248,0.3);  padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; letter-spacing: 0.06em; white-space: nowrap; }
-
-.al-name  { font-weight: 600; color: #e2e8f0; min-width: 90px; }
-.al-loc   { color: #64748b; flex: 1; }
-.al-mode  { color: #475569; font-size: 0.72rem; }
-.al-time  { color: #334155; font-size: 0.68rem; white-space: nowrap; }
-
-/* ── section headers ── */
-.section-hdr {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 0.72rem; font-weight: 600;
-    color: #00ffb4; letter-spacing: 0.22em;
-    text-transform: uppercase;
-    border-bottom: 1px solid rgba(0,255,180,0.15);
-    padding-bottom: 0.4rem; margin-bottom: 1rem;
-}
-
-/* ── incident detail card ── */
-.detail-card {
-    background: rgba(0,255,180,0.03);
-    border: 1px solid rgba(0,255,180,0.15);
-    border-radius: 8px;
-    padding: 1.2rem 1.4rem;
-    margin-bottom: 0.8rem;
-    font-size: 0.82rem;
-}
-.detail-card .dk { color: #3a6a5a; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; }
-.detail-card .dv { color: #e2e8f0; font-size: 0.9rem; font-weight: 500; margin-top: 2px; }
-
-/* ── buttons ── */
-div[data-testid="stButton"] > button {
-    font-family: 'JetBrains Mono', monospace !important;
-    border-radius: 6px !important;
-    font-size: 0.78rem !important;
-    letter-spacing: 0.05em !important;
-    transition: all 0.2s !important;
-}
-div[data-testid="stButton"] > button:hover { transform: translateY(-1px) !important; }
-
-/* ── metrics ── */
-[data-testid="metric-container"] {
-    background: rgba(0,255,180,0.04);
-    border: 1px solid rgba(0,255,180,0.12);
-    border-radius: 8px; padding: 0.8rem;
-}
-[data-testid="stMetricValue"] { font-family: 'Rajdhani', sans-serif; color: #00ffb4; }
-
-/* ── tabs ── */
-.stTabs [data-baseweb="tab-list"] { gap: 4px; background: transparent; border-bottom: 1px solid rgba(0,255,180,0.15); }
-.stTabs [data-baseweb="tab"] {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.75rem; letter-spacing: 0.08em;
-    background: transparent; color: #3a7a6a;
-    border-radius: 4px 4px 0 0; padding: 6px 14px;
-}
-.stTabs [aria-selected="true"] { background: rgba(0,255,180,0.08) !important; color: #00ffb4 !important; border-bottom: 2px solid #00ffb4 !important; }
-
-/* ── divider ── */
-hr { border-color: rgba(0,255,180,0.1) !important; }
-
-/* ── selectbox / text inputs ── */
-.stSelectbox label, .stTextInput label { color: #3a7a6a !important; font-size: 0.72rem !important; letter-spacing: 0.1em !important; }
-</style>
-""", unsafe_allow_html=True)
-
-# ─────────────────────────────────────────────────────────────────────────────
-# SESSION DEFAULTS
-# ─────────────────────────────────────────────────────────────────────────────
-import datetime, random, json, os, math
+import datetime, sys, os
 import pandas as pd
-import folium
 from streamlit_folium import st_folium
 
-BASE_DIR = os.path.dirname(os.path.dirname(__file__))
-
-def _load_json(fname):
-    try:
-        with open(os.path.join(BASE_DIR, "data", fname)) as f:
-            return json.load(f)
-    except Exception:
-        return []
-
-def _load_csv(fname):
-    try:
-        return pd.read_csv(os.path.join(BASE_DIR, "data", fname))
-    except Exception:
-        return pd.DataFrame()
-
-# ── Simulated alert feed ──────────────────────────────────────────────────────
-ALERT_TYPES = [
-    {"type": "SOS",               "badge_cls": "badge-sos",  "row_cls": "sos",  "icon": "🚨"},
-    {"type": "Route Deviation",   "badge_cls": "badge-dev",  "row_cls": "dev",  "icon": "⚠️"},
-    {"type": "Heart Rate Spike",  "badge_cls": "badge-dist", "row_cls": "dist", "icon": "❤️"},
-    {"type": "High Risk Zone",    "badge_cls": "badge-info", "row_cls": "info", "icon": "🔴"},
-]
-NAMES      = ["Priya S.", "Kavya R.", "Ananya M.", "Deepa K.", "Meena V.", "Lakshmi P.", "Renu T.", "Sujatha N."]
-LOCATIONS  = ["Gandhipuram", "Singanallur", "Ukkadam", "Peelamedu", "TownHall", "Thudiyalur", "Podanur", "Saravanampatti"]
-MODES      = ["🚕 Taxi", "🚌 Bus 45B", "🚇 Metro Blue", "🚕 Taxi", "🚌 Bus 21G", "🚇 Metro Green"]
-
-def _gen_alerts(n=12):
-    now = datetime.datetime.now()
-    alerts = []
-    for i in range(n):
-        at  = random.choice(ALERT_TYPES)
-        loc = random.choice(LOCATIONS)
-        alerts.append({
-            "id":        f"ALT-{1000 + i}",
-            "name":      random.choice(NAMES),
-            "location":  loc,
-            "mode":      random.choice(MODES),
-            "type":      at["type"],
-            "badge_cls": at["badge_cls"],
-            "row_cls":   at["row_cls"],
-            "icon":      at["icon"],
-            "time":      (now - datetime.timedelta(minutes=random.randint(1, 90))).strftime("%H:%M"),
-            "status":    random.choice(["ACTIVE", "ACTIVE", "ACTIVE", "RESOLVED"]),
-            "hr":        random.randint(78, 130),
-            "lat":       round(random.uniform(10.97, 11.09), 4),
-            "lon":       round(random.uniform(76.93, 77.05), 4),
-        })
-    return sorted(alerts, key=lambda x: x["time"], reverse=True)
-
-if "alerts" not in st.session_state:
-    st.session_state["alerts"] = _gen_alerts()
-
-alerts = st.session_state["alerts"]
-active = [a for a in alerts if a["status"] == "ACTIVE"]
-
-# ─────────────────────────────────────────────────────────────────────────────
-# HEADER
-# ─────────────────────────────────────────────────────────────────────────────
-st.markdown(f"""
-<div class="auth-header">
-  <div>
-    <div class="auth-title">⬡ SafeSphere — Authority Command</div>
-    <div class="auth-sub">Coimbatore Transport Safety Intelligence · {datetime.datetime.now().strftime("%d %b %Y")}</div>
-  </div>
-  <div class="live-badge">
-    <div class="live-dot"></div>
-    LIVE MONITORING
-  </div>
-</div>
-""", unsafe_allow_html=True)
-
-# ─────────────────────────────────────────────────────────────────────────────
-# STAT STRIP
-# ─────────────────────────────────────────────────────────────────────────────
-sos_count  = sum(1 for a in active if a["type"] == "SOS")
-dev_count  = sum(1 for a in active if a["type"] == "Route Deviation")
-dist_count = sum(1 for a in active if a["type"] == "Heart Rate Spike")
-zone_count = sum(1 for a in active if a["type"] == "High Risk Zone")
-
-st.markdown(f"""
-<div class="stat-row">
-  <div class="stat-card red">
-    <div class="stat-val">{sos_count}</div>
-    <div class="stat-lbl">Active SOS</div>
-  </div>
-  <div class="stat-card amber">
-    <div class="stat-val">{dev_count}</div>
-    <div class="stat-lbl">Route Deviations</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-val">{dist_count}</div>
-    <div class="stat-lbl">Distress Signals</div>
-  </div>
-  <div class="stat-card blue">
-    <div class="stat-val">{zone_count}</div>
-    <div class="stat-lbl">Zone Alerts</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-val">{len(active)}</div>
-    <div class="stat-lbl">Total Active</div>
-  </div>
-  <div class="stat-card blue">
-    <div class="stat-val">8</div>
-    <div class="stat-lbl">Stations Online</div>
-  </div>
-</div>
-""", unsafe_allow_html=True)
-
-# ─────────────────────────────────────────────────────────────────────────────
-# MAIN TABS
-# ─────────────────────────────────────────────────────────────────────────────
-import sys, os
 _DASH_DIR = os.path.dirname(os.path.abspath(__file__))
 if _DASH_DIR not in sys.path:
-    sys.path.append(_DASH_DIR)
+    sys.path.insert(0, _DASH_DIR)
+
+from db_utils import (
+    get_summary_stats, get_active_alerts, get_all_alerts,
+    get_active_trips, get_all_users, get_police_stations_as_dicts,
+    get_risk_zones_as_dicts, get_user_by_id, get_latest_wearable,
+    get_trip_mode_counts, get_alerts_by_hour, get_recent_danger_scores,
+    resolve_alert, DB_AVAILABLE,
+)
 from incidents    import show as show_incidents
 from map_monitor  import show as show_map
 from alert_system import show as show_alerts
 
+# ── Page config ───────────────────────────────────────────────────────────────
+st.set_page_config(
+    page_title="SafeSphere — Authority Dashboard",
+    page_icon="🚔", layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap');
+html,body,[class*="css"]{font-family:'JetBrains Mono',monospace;background:#020812;color:#c9d1e0;}
+.stApp{background:#020812;}
+#MainMenu,footer,header{visibility:hidden;}
+.block-container{padding-top:1.5rem;max-width:1400px;}
+.stApp::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,180,0.012) 2px,rgba(0,255,180,0.012) 4px);
+  pointer-events:none;z-index:0;}
+.auth-header{display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(0,255,180,0.18);padding-bottom:1rem;margin-bottom:1.6rem;}
+.auth-title{font-family:'Rajdhani',sans-serif;font-size:2.2rem;font-weight:700;
+  color:#00ffb4;letter-spacing:0.12em;text-shadow:0 0 24px rgba(0,255,180,0.55);}
+.auth-sub{font-size:0.68rem;color:#3a7a6a;letter-spacing:0.2em;margin-top:2px;}
+.live-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,255,180,0.08);
+  border:1px solid rgba(0,255,180,0.3);color:#00ffb4;font-size:0.7rem;padding:4px 12px;
+  border-radius:4px;letter-spacing:0.12em;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#00ffb4;animation:blink 1.1s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+.stat-row{display:flex;gap:1rem;margin-bottom:1.4rem;flex-wrap:wrap;}
+.stat-card{flex:1 1 130px;background:rgba(0,255,180,0.04);border:1px solid rgba(0,255,180,0.14);
+  border-radius:8px;padding:1rem 1.2rem;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;top:0;left:0;width:3px;height:100%;
+  background:linear-gradient(180deg,#00ffb4,transparent);}
+.stat-card.red::after{background:linear-gradient(180deg,#ff4444,transparent);}
+.stat-card.amber::after{background:linear-gradient(180deg,#ffaa00,transparent);}
+.stat-card.blue::after{background:linear-gradient(180deg,#38bdf8,transparent);}
+.stat-val{font-family:'Rajdhani',sans-serif;font-size:2.2rem;font-weight:700;line-height:1;color:#00ffb4;}
+.stat-card.red .stat-val{color:#ff4444;}
+.stat-card.amber .stat-val{color:#ffaa00;}
+.stat-card.blue .stat-val{color:#38bdf8;}
+.stat-lbl{font-size:0.62rem;color:#4a7a6a;letter-spacing:0.14em;text-transform:uppercase;margin-top:4px;}
+.section-hdr{font-family:'Rajdhani',sans-serif;font-size:0.72rem;font-weight:600;color:#00ffb4;
+  letter-spacing:0.22em;text-transform:uppercase;border-bottom:1px solid rgba(0,255,180,0.15);
+  padding-bottom:0.4rem;margin-bottom:1rem;}
+.alert-row{display:flex;align-items:center;gap:0.8rem;background:rgba(255,255,255,0.025);
+  border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:0.75rem 1rem;
+  margin-bottom:0.5rem;font-size:0.82rem;}
+.alert-row.sos{border-left:3px solid #ff4444;}
+.alert-row.dev{border-left:3px solid #ffaa00;}
+.alert-row.dist{border-left:3px solid #a78bfa;}
+.alert-row.info{border-left:3px solid #38bdf8;}
+.stTabs [data-baseweb="tab-list"]{gap:4px;background:transparent;border-bottom:1px solid rgba(0,255,180,0.15);}
+.stTabs [data-baseweb="tab"]{font-family:'JetBrains Mono',monospace;font-size:0.75rem;
+  background:transparent;color:#3a7a6a;border-radius:4px 4px 0 0;padding:6px 14px;}
+.stTabs [aria-selected="true"]{background:rgba(0,255,180,0.08) !important;
+  color:#00ffb4 !important;border-bottom:2px solid #00ffb4 !important;}
+hr{border-color:rgba(0,255,180,0.1) !important;}
+</style>
+""", unsafe_allow_html=True)
+
+# ── Alert type helpers ────────────────────────────────────────────────────────
+TYPE_CFG = {
+    "SOS":             ("🚨", "#ff4444", "sos"),
+    "ROUTE_DEVIATION": ("⚠️", "#ffaa00", "dev"),
+    "DISTRESS":        ("❤️", "#a78bfa", "dist"),
+    "ZONE":            ("🔴", "#38bdf8", "info"),
+}
+def _icon(t):  return TYPE_CFG.get(t, ("❓", "#888", "info"))[0]
+def _color(t): return TYPE_CFG.get(t, ("❓", "#888", "info"))[1]
+def _cls(t):   return TYPE_CFG.get(t, ("❓", "#888", "info"))[2]
+
+# ── Load live DB data ─────────────────────────────────────────────────────────
+stats         = get_summary_stats()
+active_alerts = get_active_alerts()
+active_trips  = get_active_trips()
+all_alerts_db = get_all_alerts(500)
+police_stns   = get_police_stations_as_dicts()
+risk_zones    = get_risk_zones_as_dicts()
+
+sos_count  = sum(1 for a in active_alerts if a.alert_type == "SOS")
+dev_count  = sum(1 for a in active_alerts if a.alert_type == "ROUTE_DEVIATION")
+dist_count = sum(1 for a in active_alerts if a.alert_type == "DISTRESS")
+zone_count = sum(1 for a in active_alerts if a.alert_type == "ZONE")
+
+# ── DB status banner ──────────────────────────────────────────────────────────
+if DB_AVAILABLE:
+    st.markdown("""
+    <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(0,255,180,0.08);
+        border:1px solid rgba(0,255,180,0.3);color:#00ffb4;font-size:0.68rem;
+        padding:3px 12px;border-radius:4px;margin-bottom:12px;">
+      🗄️ DATABASE CONNECTED — Showing live passenger data
+    </div>""", unsafe_allow_html=True)
+else:
+    st.markdown("""
+    <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,170,0,0.08);
+        border:1px solid rgba(255,170,0,0.3);color:#ffaa00;font-size:0.68rem;
+        padding:3px 12px;border-radius:4px;margin-bottom:12px;">
+      ⚠️ DATABASE OFFLINE — Run backend to activate live data
+    </div>""", unsafe_allow_html=True)
+
+# ── Header ────────────────────────────────────────────────────────────────────
+st.markdown(f"""
+<div class="auth-header">
+  <div>
+    <div class="auth-title">⬡ SafeSphere — Authority Command</div>
+    <div class="auth-sub">
+      COIMBATORE TRANSPORT SAFETY INTELLIGENCE ·
+      {datetime.datetime.now().strftime("%d %b %Y  %H:%M")}
+    </div>
+  </div>
+  <div class="live-badge"><div class="live-dot"></div>LIVE MONITORING</div>
+</div>
+""", unsafe_allow_html=True)
+
+# ── Stat strip ────────────────────────────────────────────────────────────────
+st.markdown(f"""
+<div class="stat-row">
+  <div class="stat-card red">
+    <div class="stat-val">{sos_count}</div><div class="stat-lbl">Active SOS</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-val">{dev_count}</div><div class="stat-lbl">Route Deviations</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val">{dist_count}</div><div class="stat-lbl">Distress Signals</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-val">{zone_count}</div><div class="stat-lbl">Zone Alerts</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val">{stats['active_trips']}</div><div class="stat-lbl">Active Trips</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-val">{stats['total_users']}</div><div class="stat-lbl">Registered Users</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val">{stats['stations_online']}</div><div class="stat-lbl">Stations Online</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-val">{stats['resolved_today']}</div><div class="stat-lbl">Resolved Today</div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
+# ══════════════════════════════════════════════════════════════════════════════
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "🚨  LIVE ALERTS",
     "🗺  INCIDENT MAP",
@@ -323,213 +170,278 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "📊  ANALYTICS",
 ])
 
-# ══════════════════════════════════════════════════════════════════════════════
+# ─────────────────────────────────────────────────────────────────────────────
 # TAB 1 — LIVE ALERTS
-# ══════════════════════════════════════════════════════════════════════════════
+# ─────────────────────────────────────────────────────────────────────────────
 with tab1:
     col_left, col_right = st.columns([3, 2], gap="large")
 
     with col_left:
-        st.markdown('<div class="section-hdr">Active Incident Feed</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-hdr">Live Passenger Alert Feed</div>',
+                    unsafe_allow_html=True)
+        f1, f2 = st.columns(2)
+        ft   = f1.selectbox("Filter type",
+                            ["All", "SOS", "ROUTE_DEVIATION", "DISTRESS", "ZONE"])
+        disp = [a for a in active_alerts if ft == "All" or a.alert_type == ft]
 
-        # Filter
-        f_col1, f_col2 = st.columns(2)
-        filter_type   = f_col1.selectbox("Filter by type", ["All", "SOS", "Route Deviation", "Heart Rate Spike", "High Risk Zone"])
-        filter_mode   = f_col2.selectbox("Filter by mode", ["All", "🚕 Taxi", "🚌 Bus", "🚇 Metro"])
-
-        filtered = active
-        if filter_type != "All":
-            filtered = [a for a in filtered if a["type"] == filter_type]
-        if filter_mode != "All":
-            filtered = [a for a in filtered if filter_mode.split()[0] in a["mode"]]
-
-        if not filtered:
-            st.info("No alerts match the current filter.")
+        if not disp:
+            st.info("✅ No active alerts." if DB_AVAILABLE
+                    else "⚠️ Start the backend to see live alerts.")
         else:
-            for a in filtered:
+            for a in disp:
+                u     = get_user_by_id(a.user_id)
+                uname = u.name if u else f"User #{a.user_id}"
                 st.markdown(f"""
-                <div class="alert-row {a['row_cls']}">
-                  <span style="font-size:1.1rem">{a['icon']}</span>
-                  <span class="al-name">{a['name']}</span>
-                  <span class="{a['badge_cls']}">{a['type']}</span>
-                  <span class="al-loc">📍 {a['location']}</span>
-                  <span class="al-mode">{a['mode']}</span>
-                  <span class="al-time">{a['time']}</span>
-                </div>
-                """, unsafe_allow_html=True)
+                <div class="alert-row {_cls(a.alert_type)}">
+                  <span style="font-size:1.1rem">{_icon(a.alert_type)}</span>
+                  <span style="font-weight:600;color:#e2e8f0;min-width:110px;">{uname}</span>
+                  <span style="background:{_color(a.alert_type)}22;
+                               border:1px solid {_color(a.alert_type)}55;
+                               color:{_color(a.alert_type)};font-size:0.65rem;
+                               padding:2px 8px;border-radius:4px;">{a.alert_type}</span>
+                  <span style="color:#64748b;flex:1;">
+                    📍 {a.latitude:.4f}, {a.longitude:.4f}
+                  </span>
+                  <span style="color:#334155;font-size:0.68rem;">
+                    {a.created_at.strftime('%H:%M')}
+                  </span>
+                </div>""", unsafe_allow_html=True)
 
-        st.divider()
-        if st.button("🔄 Refresh Alert Feed", use_container_width=True):
-            st.session_state["alerts"] = _gen_alerts()
+        if st.button("🔄 Refresh", use_container_width=True):
             st.rerun()
 
     with col_right:
-        st.markdown('<div class="section-hdr">Incident Detail</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-hdr">Passenger Detail</div>',
+                    unsafe_allow_html=True)
 
-        if active:
-            sel_id = st.selectbox(
-                "Select Alert ID",
-                [a["id"] for a in active[:10]],
-            )
-            sel = next((a for a in active if a["id"] == sel_id), active[0])
+        if active_alerts:
+            opts = {}
+            for a in active_alerts:
+                u     = get_user_by_id(a.user_id)
+                label = (f"{u.name if u else 'User #'+str(a.user_id)}"
+                         f"  —  {a.alert_type}"
+                         f"  ({a.created_at.strftime('%H:%M')})")
+                opts[label] = a
 
-            # colour based on type
-            accent = {"SOS": "#ff4444", "Route Deviation": "#ffaa00", "Heart Rate Spike": "#a78bfa", "High Risk Zone": "#38bdf8"}.get(sel["type"], "#00ffb4")
+            sel_a = opts[st.selectbox("Select Passenger", list(opts.keys()))]
+            sel_u = get_user_by_id(sel_a.user_id)
+            w     = get_latest_wearable(sel_a.user_id) if sel_u else None
+            hr    = w.heart_rate if w else "N/A"
+            hrc   = "#ff4444" if isinstance(hr, int) and hr > 105 else "#00ffb4"
+            acc   = _color(sel_a.alert_type)
 
             st.markdown(f"""
-            <div style="
-                background: rgba(0,0,0,0.3);
-                border: 1px solid {accent}44;
-                border-left: 3px solid {accent};
-                border-radius: 8px;
-                padding: 1.2rem 1.4rem;
-                font-size: 0.82rem;
-            ">
-              <div style="color:{accent}; font-family:'Rajdhani',sans-serif; font-size:1.1rem; font-weight:700; margin-bottom:0.8rem;">
-                {sel['icon']}  {sel['type']}  —  {sel['id']}
+            <div style="background:rgba(0,0,0,0.3);border:1px solid {acc}44;
+                        border-left:3px solid {acc};border-radius:8px;
+                        padding:1.2rem 1.4rem;font-size:0.82rem;">
+              <div style="color:{acc};font-family:'Rajdhani',sans-serif;
+                          font-size:1.1rem;font-weight:700;margin-bottom:0.8rem;">
+                {_icon(sel_a.alert_type)}  {sel_a.alert_type}  —  ALT-{sel_a.alert_id}
               </div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
-                <div><div class="dk">Passenger</div><div class="dv">{sel['name']}</div></div>
-                <div><div class="dk">Mode</div><div class="dv">{sel['mode']}</div></div>
-                <div><div class="dk">Location</div><div class="dv">{sel['location']}</div></div>
-                <div><div class="dk">Time</div><div class="dv">{sel['time']}</div></div>
-                <div><div class="dk">Heart Rate</div><div class="dv" style="color:#{'ff4444' if sel['hr']>105 else '00ffb4'}">{sel['hr']} BPM</div></div>
-                <div><div class="dk">Status</div><div class="dv" style="color:#{'ff4444' if sel['status']=='ACTIVE' else '00ffb4'}">{sel['status']}</div></div>
-                <div><div class="dk">Coordinates</div><div class="dv">{sel['lat']}, {sel['lon']}</div></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">
+                <div>
+                  <div style="color:#3a6a5a;font-size:0.68rem;">NAME</div>
+                  <div style="color:#e2e8f0;font-weight:500;">
+                    {sel_u.name if sel_u else 'Unknown'}
+                  </div>
+                </div>
+                <div>
+                  <div style="color:#3a6a5a;font-size:0.68rem;">PHONE</div>
+                  <div style="color:#e2e8f0;">{sel_u.phone if sel_u else 'N/A'}</div>
+                </div>
+                <div>
+                  <div style="color:#3a6a5a;font-size:0.68rem;">ALERT TYPE</div>
+                  <div style="color:{acc};">{sel_a.alert_type}</div>
+                </div>
+                <div>
+                  <div style="color:#3a6a5a;font-size:0.68rem;">TIME</div>
+                  <div style="color:#e2e8f0;">{sel_a.created_at.strftime('%H:%M:%S')}</div>
+                </div>
+                <div>
+                  <div style="color:#3a6a5a;font-size:0.68rem;">HEART RATE</div>
+                  <div style="color:{hrc};font-weight:600;">{hr} BPM</div>
+                </div>
+                <div>
+                  <div style="color:#3a6a5a;font-size:0.68rem;">STATUS</div>
+                  <div style="color:#ff4444;">{sel_a.status}</div>
+                </div>
+                <div>
+                  <div style="color:#3a6a5a;font-size:0.68rem;">LAT</div>
+                  <div style="color:#e2e8f0;font-family:monospace;">{sel_a.latitude}</div>
+                </div>
+                <div>
+                  <div style="color:#3a6a5a;font-size:0.68rem;">LON</div>
+                  <div style="color:#e2e8f0;font-family:monospace;">{sel_a.longitude}</div>
+                </div>
               </div>
-            </div>
-            """, unsafe_allow_html=True)
+            </div>""", unsafe_allow_html=True)
 
             st.markdown("<br>", unsafe_allow_html=True)
-
             r1, r2 = st.columns(2)
-            if r1.button("🚓 Dispatch Police", use_container_width=True, key=f"disp_{sel_id}"):
-                st.success(f"Police dispatched to {sel['location']}")
-            if r2.button("✅ Mark Resolved",   use_container_width=True, key=f"res_{sel_id}"):
-                for a in st.session_state["alerts"]:
-                    if a["id"] == sel_id:
-                        a["status"] = "RESOLVED"
-                st.success("Incident marked as resolved.")
-                st.rerun()
+            if r1.button("🚓 Dispatch Police", use_container_width=True, key="t1_disp"):
+                st.success(f"Dispatched to {sel_a.latitude}, {sel_a.longitude}")
+            if r2.button("✅ Mark Resolved", use_container_width=True, key="t1_res"):
+                if resolve_alert(sel_a.alert_id):
+                    st.success("Resolved in database.")
+                    st.rerun()
+        else:
+            st.info("No active alerts from passengers." if DB_AVAILABLE
+                    else "Connect backend to see live data.")
 
-            if st.button("🎙 Play Audio Evidence (Simulated)", use_container_width=True, key=f"aud_{sel_id}"):
-                st.audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3")
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# TAB 2 — INCIDENT MAP  (full page)
-# ══════════════════════════════════════════════════════════════════════════════
+# ─────────────────────────────────────────────────────────────────────────────
+# TAB 2 — INCIDENT MAP
+# ─────────────────────────────────────────────────────────────────────────────
 with tab2:
     show_map()
 
+# ─────────────────────────────────────────────────────────────────────────────
+# TAB 3 — INCIDENT LOG
+# ─────────────────────────────────────────────────────────────────────────────
 with tab3:
     show_incidents()
 
+# ─────────────────────────────────────────────────────────────────────────────
+# TAB 4 — ALERT SYSTEM
+# ─────────────────────────────────────────────────────────────────────────────
 with tab4:
     show_alerts()
 
-# analytics becomes tab5
+# ─────────────────────────────────────────────────────────────────────────────
+# TAB 5 — ANALYTICS
+# ─────────────────────────────────────────────────────────────────────────────
 with tab5:
-    st.markdown('<div class="section-hdr">Live Incident & Station Map</div>', unsafe_allow_html=True)
-
-    police_stations = _load_json("police_stations.json")
-
-    m = folium.Map(location=[11.0168, 76.9558], zoom_start=12, tiles="cartodbdark_matter")
-
-    # Police stations
-    for ps in police_stations:
-        folium.Marker(
-            location=[ps["lat"], ps["lon"]],
-            popup=folium.Popup(f"<b>🚓 {ps['name']}</b>", max_width=200),
-            icon=folium.Icon(color="blue", icon="shield", prefix="fa"),
-        ).add_to(m)
-
-    # Active incidents
-    colors = {"SOS": "red", "Route Deviation": "orange", "Heart Rate Spike": "purple", "High Risk Zone": "cadetblue"}
-    icons  = {"SOS": "exclamation",  "Route Deviation": "road",       "Heart Rate Spike": "heartbeat", "High Risk Zone": "warning"}
-
-    for a in active:
-        folium.Marker(
-            location=[a["lat"], a["lon"]],
-            popup=folium.Popup(
-                f"<b>{a['icon']} {a['type']}</b><br>"
-                f"Passenger: {a['name']}<br>"
-                f"Mode: {a['mode']}<br>"
-                f"HR: {a['hr']} BPM<br>"
-                f"Time: {a['time']}",
-                max_width=220,
-            ),
-            icon=folium.Icon(
-                color=colors.get(a["type"], "red"),
-                icon=icons.get(a["type"], "exclamation"),
-                prefix="fa",
-            ),
-        ).add_to(m)
-
-    # Risk zone circles
-    risk_zones = [
-        ([11.0150, 77.0000], "red",    "🔴 Singanallur — High Risk"),
-        ([10.9980, 76.9550], "red",    "🔴 Ukkadam — High Risk"),
-        ([11.0250, 76.9800], "orange", "🟡 Peelamedu — Moderate"),
-        ([11.0168, 76.9558], "green",  "🟢 Gandhipuram — Safe"),
-        ([11.0800, 76.9950], "green",  "🟢 Saravanampatti — Safe"),
-    ]
-    for loc, color, label in risk_zones:
-        folium.Circle(location=loc, radius=350, color=color, fill=True, fill_opacity=0.15, popup=label).add_to(m)
-
-    st_folium(m, width=None, height=560, returned_objects=[])
-
-    st.caption(
-        "🔵 Blue markers = Police stations  |  🔴 Red = SOS  |  🟠 Orange = Route Deviation  |  🟣 Purple = Distress  |  Circles = Risk Zones"
-    )
-
-
-with tab5:
-    st.markdown('<div class="section-hdr">Incident Analytics</div>', unsafe_allow_html=True)
-
-    import numpy as np
-
-    a_col1, a_col2 = st.columns(2)
-
-    with a_col1:
-        # Alerts by type
-        type_counts = pd.Series([a["type"] for a in alerts]).value_counts().reset_index()
-        type_counts.columns = ["Type", "Count"]
-        st.subheader("Alerts by Type")
-        st.bar_chart(type_counts.set_index("Type")["Count"])
-
-    with a_col2:
-        # Alerts by location
-        loc_counts = pd.Series([a["location"] for a in alerts]).value_counts().reset_index()
-        loc_counts.columns = ["Location", "Count"]
-        st.subheader("Alerts by Location")
-        st.bar_chart(loc_counts.set_index("Location")["Count"])
-
-    st.divider()
-
-    a_col3, a_col4 = st.columns(2)
-
-    with a_col3:
-        # Mode breakdown
-        mode_counts = pd.Series([a["mode"].split()[0] + " " + a["mode"].split()[1] for a in alerts]).value_counts().reset_index()
-        mode_counts.columns = ["Mode", "Count"]
-        st.subheader("Alerts by Transport Mode")
-        st.bar_chart(mode_counts.set_index("Mode")["Count"])
-
-    with a_col4:
-        # Heart rate distribution
-        hrs = [a["hr"] for a in alerts]
-        hr_df = pd.DataFrame({"Heart Rate (BPM)": hrs})
-        st.subheader("Heart Rate Distribution")
-        st.bar_chart(hr_df["Heart Rate (BPM)"].value_counts().sort_index())
-
-    st.divider()
+    st.markdown('<div class="section-hdr">Analytics — Live Database</div>',
+                unsafe_allow_html=True)
 
     # Summary metrics
-    st.subheader("Summary Statistics")
-    s1, s2, s3, s4, s5 = st.columns(5)
-    s1.metric("Total Incidents",  len(alerts))
-    s2.metric("Active",           len(active))
-    s3.metric("Resolved",         len(alerts) - len(active))
-    s4.metric("Avg Heart Rate",   f"{int(np.mean([a['hr'] for a in alerts]))} BPM")
-    s5.metric("SOS Rate",         f"{round(sos_count/max(len(active),1)*100)}%")
+    st.subheader("📊 Summary Statistics")
+    m1, m2, m3, m4, m5, m6 = st.columns(6)
+    m1.metric("👥 Users",           stats["total_users"])
+    m2.metric("🚗 Active Trips",    stats["active_trips"])
+    m3.metric("🚨 Active Alerts",   stats["active_alerts"])
+    m4.metric("✅ Resolved Today",  stats["resolved_today"])
+    m5.metric("🆘 SOS Count",       stats["sos_count"])
+    m6.metric("🚓 Stations",        stats["stations_online"])
+
+    st.divider()
+
+    # Charts
+    if not all_alerts_db:
+        st.info("No alert data yet. Charts appear once passengers use the app.")
+    else:
+        c1, c2 = st.columns(2)
+
+        with c1:
+            st.subheader("🚨 Alerts by Type")
+            tc = {}
+            for a in all_alerts_db:
+                tc[a.alert_type] = tc.get(a.alert_type, 0) + 1
+            st.bar_chart(pd.DataFrame.from_dict(tc, orient="index", columns=["Count"]))
+
+        with c2:
+            st.subheader("🕐 Alerts by Hour of Day")
+            hc = get_alerts_by_hour()
+            if any(v > 0 for v in hc.values()):
+                st.bar_chart(pd.DataFrame.from_dict(hc, orient="index", columns=["Alerts"]))
+            else:
+                st.info("No hourly data yet.")
+
+        c3, c4 = st.columns(2)
+
+        with c3:
+            st.subheader("🚗 Trips by Transport Mode")
+            mc = get_trip_mode_counts()
+            if mc:
+                st.bar_chart(pd.DataFrame.from_dict(mc, orient="index", columns=["Trips"]))
+            else:
+                st.info("No trip data yet.")
+
+        with c4:
+            st.subheader("📈 Danger Score Trend")
+            ds = get_recent_danger_scores(100)
+            if ds:
+                st.line_chart(pd.DataFrame({"Danger Score": [d.total_score for d in ds]}))
+            else:
+                st.info("No danger score data yet.")
+
+    st.divider()
+
+    # Police stations
+    st.subheader("🚓 Police Stations")
+    if police_stns:
+        st.dataframe(pd.DataFrame(police_stns), use_container_width=True)
+    else:
+        st.info("No police station data.")
+
+    st.divider()
+
+    # Risk zones with colour coding
+    st.subheader("⚠️ Risk Zones")
+    if risk_zones:
+        df_z = pd.DataFrame(risk_zones)
+
+        def _color_risk(val):
+            if val == "HIGH":
+                return "background-color: rgba(255,68,68,0.25); color: #ff4444; font-weight: bold"
+            elif val == "MODERATE":
+                return "background-color: rgba(255,170,0,0.2); color: #ffaa00; font-weight: bold"
+            return "background-color: rgba(0,255,180,0.12); color: #00ffb4; font-weight: bold"
+
+        st.dataframe(
+            df_z.style.applymap(_color_risk, subset=["risk_level"]),
+            use_container_width=True,
+        )
+    else:
+        st.info("No risk zone data.")
+
+    st.divider()
+
+    # ── Passengers on active trips — FIXED ────────────────────────────────────
+    st.subheader("🧑‍💼 Passengers on Active Trips (Live)")
+
+    if not active_trips:
+        st.info("No active trips right now. Table appears when passengers start trips.")
+    else:
+        rows = []
+        for trip in active_trips:
+            u        = get_user_by_id(trip.user_id)       # ← u, not user
+            w        = get_latest_wearable(trip.user_id)
+            hr       = w.heart_rate       if w else 0
+            distress = w.distress_detected if w else False
+
+            rows.append({
+                "Name":     u.name  if u else f"User #{trip.user_id}",
+                "Phone":    u.phone if u else "N/A",
+                "Mode":     trip.transport_mode,
+                "From":     trip.start_location or "N/A",
+                "To":       trip.destination    or "N/A",
+                "Started":  trip.start_time.strftime("%H:%M"),
+                "HR (BPM)": hr,
+                "Distress": "⚠️ YES" if distress else "✅ NO",
+            })
+
+        df_p = pd.DataFrame(rows)
+
+        def _style_passenger_row(row):
+            is_distress = row["Distress"] == "⚠️ YES"
+            styles      = [""] * len(row)
+            hr_idx      = df_p.columns.get_loc("HR (BPM)")
+            dt_idx      = df_p.columns.get_loc("Distress")
+            if is_distress:
+                styles[hr_idx] = "color: #ff4444; font-weight: bold"
+                styles[dt_idx] = (
+                    "background-color: rgba(255,68,68,0.25); "
+                    "color: #ff4444; font-weight: bold"
+                )
+            else:
+                styles[hr_idx] = "color: #00ffb4; font-weight: bold"
+                styles[dt_idx] = (
+                    "background-color: rgba(0,255,180,0.12); "
+                    "color: #00ffb4; font-weight: bold"
+                )
+            return styles
+
+        st.dataframe(
+            df_p.style.apply(_style_passenger_row, axis=1),
+            use_container_width=True,
+        )
