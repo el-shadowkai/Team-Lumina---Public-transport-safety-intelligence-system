@@ -1,39 +1,40 @@
-import streamlit as st
-import folium
-from streamlit_folium import st_folium
+import json
+import math
 
-st.set_page_config(page_title="SentinelRoute AI", layout="wide")
+def haversine(lat1, lon1, lat2, lon2):
 
-st.title("🚍 SentinelRoute AI")
-st.subheader("Public Transport Safety Intelligence System")
+    R = 6371
 
-# Default map center (example: Coimbatore coordinates – change if needed)
-map_center = [11.0168, 76.9558]
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
 
-m = folium.Map(location=map_center, zoom_start=13)
+    a = math.sin(dlat/2)**2 + math.cos(math.radians(lat1)) \
+        * math.cos(math.radians(lat2)) * math.sin(dlon/2)**2
 
-# Example bus stops
-bus_stops = [
-    {"name": "Stop A", "location": [11.0168, 76.9558], "risk": "Low"},
-    {"name": "Stop B", "location": [11.0250, 76.9600], "risk": "Medium"},
-    {"name": "Stop C", "location": [11.0300, 76.9700], "risk": "High"},
-]
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
 
-# Color mapping
-risk_colors = {
-    "Low": "green",
-    "Medium": "orange",
-    "High": "red"
-}
+    return R * c
 
-for stop in bus_stops:
-    folium.CircleMarker(
-        location=stop["location"],
-        radius=8,
-        popup=f"{stop['name']} - Risk: {stop['risk']}",
-        color=risk_colors[stop["risk"]],
-        fill=True,
-        fill_color=risk_colors[stop["risk"]],
-    ).add_to(m)
 
-st_folium(m, width=1200, height=600)
+def find_nearest_police_station(lat, lon):
+
+    with open("data/police_stations.json") as f:
+        stations = json.load(f)
+
+    nearest = None
+    min_dist = 9999
+
+    for s in stations:
+
+        dist = haversine(
+            lat,
+            lon,
+            s["lat"],
+            s["lon"]
+        )
+
+        if dist < min_dist:
+            min_dist = dist
+            nearest = s["name"]
+
+    return nearest, round(min_dist,2)

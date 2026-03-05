@@ -1,0 +1,11 @@
+station_name,lat,lon,lighting,crowd_density,incident_rate
+Gandhipuram,11.0168,76.9558,80,60,10
+TownHall,11.0020,76.9600,70,65,15
+Ukkadam,10.9980,76.9550,55,75,25
+Peelamedu,11.0250,76.9800,65,70,20
+HopeCollege,11.0280,76.9750,75,55,10
+Singanallur,11.0150,77.0000,50,85,30
+Kalapatti,11.0500,77.0350,70,40,10
+Airport,11.0300,77.0430,85,30,5
+Saravanampatti,11.0800,76.9950,80,45,10
+Thudiyalur,11.0805,76.9410,70,50,15

@@ -1,39 +1,54 @@
-import streamlit as st
-import folium
-from streamlit_folium import st_folium
+from fastapi import FastAPI
+from pydantic import BaseModel
+from backend.services.police_locator import find_nearest_police_station
 
-st.set_page_config(page_title="SentinelRoute AI", layout="wide")
+app = FastAPI()
 
-st.title("🚍 SentinelRoute AI")
-st.subheader("Public Transport Safety Intelligence System")
+INCIDENTS = []
 
-# Default map center (example: Coimbatore coordinates – change if needed)
-map_center = [11.0168, 76.9558]
+class SOSRequest(BaseModel):
+    user_id: str
+    latitude: float
+    longitude: float
+    transport_mode: str
 
-m = folium.Map(location=map_center, zoom_start=13)
 
-# Example bus stops
-bus_stops = [
-    {"name": "Stop A", "location": [11.0168, 76.9558], "risk": "Low"},
-    {"name": "Stop B", "location": [11.0250, 76.9600], "risk": "Medium"},
-    {"name": "Stop C", "location": [11.0300, 76.9700], "risk": "High"},
-]
+@app.get("/")
+def root():
+    return {"message": "SafeSphere Backend Running"}
 
-# Color mapping
-risk_colors = {
-    "Low": "green",
-    "Medium": "orange",
-    "High": "red"
-}
 
-for stop in bus_stops:
-    folium.CircleMarker(
-        location=stop["location"],
-        radius=8,
-        popup=f"{stop['name']} - Risk: {stop['risk']}",
-        color=risk_colors[stop["risk"]],
-        fill=True,
-        fill_color=risk_colors[stop["risk"]],
-    ).add_to(m)
+@app.post("/start_trip")
+def start_trip(user_id: str, transport_mode: str):
+    return {"status": "trip_started", "user": user_id}
 
-st_folium(m, width=1200, height=600)
+
+@app.post("/sos_alert")
+def sos_alert(data: SOSRequest):
+
+    station, distance = find_nearest_police_station(
+        data.latitude,
+        data.longitude
+    )
+
+    incident = {
+        "user_id": data.user_id,
+        "latitude": data.latitude,
+        "longitude": data.longitude,
+        "transport_mode": data.transport_mode,
+        "nearest_station": station,
+        "distance_km": distance
+    }
+
+    INCIDENTS.append(incident)
+
+    return {
+        "status": "alert_sent",
+        "nearest_station": station,
+        "distance_km": distance
+    }
+
+
+@app.get("/incidents")
+def incidents():
+    return INCIDENTS
