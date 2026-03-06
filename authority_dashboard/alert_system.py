@@ -5,7 +5,6 @@ _DASH_DIR = os.path.dirname(os.path.abspath(__file__))
 if _DASH_DIR not in sys.path:
     sys.path.insert(0, _DASH_DIR)
 
-<<<<<<< HEAD
 NAMES     = ["Priya S.", "Kavya R.", "Ananya M.", "Deepa K.", "Meena V.", "Lakshmi P.", "Renu T.", "Sujatha N."]
 LOCATIONS = ["Gandhipuram", "Singanallur", "Ukkadam", "Peelamedu", "TownHall", "Thudiyalur", "Podanur", "Saravanampatti"]
 MODES     = ["🚕 Taxi", "🚌 Bus 45B", "🚇 Metro Blue", "🚕 Taxi", "🚌 Bus 21G", "🚇 Metro Green"]
@@ -47,13 +46,6 @@ def _new_alert():
         "acknowledged": False,
         "dispatched":   False,
     }
-=======
-from db_utils import (
-    get_active_alerts, get_all_alerts, get_user_by_id,
-    get_latest_wearable, get_police_stations_as_dicts,
-    get_trips_by_user, resolve_alert, DB_AVAILABLE,
-)
->>>>>>> 7fcd868ff4effc6c2ec7f6c426f29c699c4410e2
 
 ALERT_HEX  = {"SOS":"#ff4444","ROUTE_DEVIATION":"#ffaa00","DISTRESS":"#a78bfa","ZONE":"#38bdf8"}
 ALERT_ICON = {"SOS":"🚨","ROUTE_DEVIATION":"⚠️","DISTRESS":"❤️","ZONE":"🔴"}
@@ -81,7 +73,6 @@ def show():
     s4.metric("📥 Total Active",    len(active_alerts))
     st.divider()
 
-<<<<<<< HEAD
     # ── Severity counts ───────────────────────────────────────────────────────
     crit  = sum(1 for a in queue if a["severity"] == "CRITICAL" and not a["dispatched"])
     high  = sum(1 for a in queue if a["severity"] == "HIGH"     and not a["dispatched"])
@@ -169,23 +160,6 @@ def show():
 
     # ── Dispatched log ────────────────────────────────────────────────────────
     if completed:
-=======
-    # Quick-select passenger strip
-    if active_alerts:
-        st.markdown("#### 👥 Select Passenger")
-        st.caption("Click a name to open their full profile instantly ↓")
-        cols = st.columns(min(len(active_alerts), 4))
-        for i, a in enumerate(active_alerts):
-            u    = get_user_by_id(a.user_id)
-            name = u.name if u else f"User #{a.user_id}"
-            icon = ALERT_ICON.get(a.alert_type, "❓")
-            is_op = st.session_state["open_profile"] == a.alert_id
-            if cols[i%4].button(f"{icon} {name}", key=f"qs_{a.alert_id}",
-                                use_container_width=True,
-                                type="primary" if is_op else "secondary"):
-                st.session_state["open_profile"] = None if is_op else a.alert_id
-                st.rerun()
->>>>>>> 7fcd868ff4effc6c2ec7f6c426f29c699c4410e2
         st.divider()
 
     st.subheader(f"📥 Active Alerts ({len(active_alerts)})")

@@ -27,7 +27,6 @@ def _build_map(alerts, police, zones, show_police, show_zones, show_alerts_flag,
         tiles="https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png",
         attr="CartoDB", name="Labels", opacity=0.75).add_to(m)
 
-<<<<<<< HEAD
 
 RISK_ZONES = [
     {"label": "🟢 Gandhipuram — Safe",        "lat": 11.0168, "lon": 76.9558, "color": "green",  "risk": "safe"},
@@ -117,14 +116,6 @@ def _build_map(
 
             folium.Marker(
                 location=[inc["lat"], inc["lon"]],
-=======
-    if show_zones:
-        for z in zones:
-            rc = RISK_COLOR.get(z["risk_level"],"#888")
-            re = RISK_EMOJI.get(z["risk_level"],"⚪")
-            folium.Circle(location=[z["latitude"],z["longitude"]], radius=420,
-                color=rc, fill=True, fill_color=rc, fill_opacity=0.18, weight=2,
->>>>>>> 7fcd868ff4effc6c2ec7f6c426f29c699c4410e2
                 popup=folium.Popup(
                     f"<b>{re} {z['zone_name']}</b><br>Risk: {z['risk_level']} ({z['risk_score']:.0f})<br>"
                     f"Crime: {z['crime_rate']} | Lighting: {z['lighting']} | Crowd: {z['crowd_density']}%",
@@ -191,20 +182,13 @@ def show():
     show_inc    = c3.checkbox("🚨 Alerts",     value=True)
     ft          = c4.selectbox("Filter",["All","SOS","ROUTE_DEVIATION","DISTRESS","ZONE"])
 
-<<<<<<< HEAD
     show_police     = ctrl1.checkbox("🚓 Police Stations", value=True)
     show_risk_zones = ctrl2.checkbox("⚠️ Risk Zones",      value=True)
     show_incidents  = ctrl3.checkbox("🚨 Incidents",       value=True)
     filter_type     = ctrl4.selectbox("Filter Incidents", ["All", "SOS", "Route Deviation", "Heart Rate Spike", "High Risk Zone"])
     map_style       = ctrl5.selectbox("Map Style", ["cartodbpositron", "cartodbdark_matter", "OpenStreetMap"])
-=======
-    m = _build_map(alerts, police, zones, show_police, show_zones, show_inc, ft,
-                   st.session_state["selected_map_alert"])
-    st_folium(m, width=None, height=580, returned_objects=[])
->>>>>>> 7fcd868ff4effc6c2ec7f6c426f29c699c4410e2
 
     st.markdown("""
-<<<<<<< HEAD
     <div style="
         display: flex; flex-wrap: wrap; gap: 1.2rem;
         background: #ffffff;
@@ -227,14 +211,6 @@ def show():
     </div>
     """, unsafe_allow_html=True)
 
-=======
-    <div style="display:flex;flex-wrap:wrap;gap:1rem;background:rgba(255,255,255,0.03);
-                border:1px solid rgba(255,255,255,0.07);border-radius:8px;
-                padding:0.8rem 1.2rem;font-size:0.78rem;color:#94a3b8;margin-top:0.6rem;">
-      <span>🔵 Police Station</span><span>🔴 SOS</span><span>🟠 Route Deviation</span>
-      <span>🟣 Distress</span><span>🟢 Safe Zone</span><span>🟡 Moderate</span><span>🔴 High Risk</span>
-    </div>""", unsafe_allow_html=True)
->>>>>>> 7fcd868ff4effc6c2ec7f6c426f29c699c4410e2
     st.divider()
 
     st.markdown("### 👥 Live Passengers — Click to Select & Highlight on Map")
@@ -244,24 +220,12 @@ def show():
         st.success("No active incidents." if DB_AVAILABLE else "⚠️ Connect backend to see live passengers.")
         return
 
-<<<<<<< HEAD
     if not active_list:
         st.success("No active incidents match the current filter.")
     else:
         for inc in active_list:
             type_color = {"SOS": "#ef4444", "Route Deviation": "#f59e0b",
                           "Heart Rate Spike": "#8b5cf6", "High Risk Zone": "#0ea5e9"}.get(inc["type"], "#10b981")
-=======
-    for a in filtered:
-        u    = get_user_by_id(a.user_id)
-        w    = get_latest_wearable(a.user_id)
-        name  = u.name  if u else f"User #{a.user_id}"
-        phone = u.phone if u else "N/A"
-        hr    = w.heart_rate if w else "N/A"
-        hrc   = "#ff4444" if isinstance(hr,int) and hr>105 else "#00ffb4"
-        ac    = ALERT_HEX.get(a.alert_type,"#888")
-        is_sel = st.session_state["selected_map_alert"] == a.alert_id
->>>>>>> 7fcd868ff4effc6c2ec7f6c426f29c699c4410e2
 
         st.markdown(f"""
         <div style="background:{'rgba(255,255,255,0.06)' if is_sel else 'rgba(255,255,255,0.02)'};

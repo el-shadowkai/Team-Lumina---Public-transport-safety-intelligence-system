@@ -54,19 +54,11 @@ class Trip(Base):
     end_time       = Column(DateTime, nullable=True)
     status         = Column(String(20), default="ACTIVE")
 
-<<<<<<< HEAD
     user           = orm_relationship("User",         back_populates="trips")
     alerts         = orm_relationship("Alert",        back_populates="trip")
     wearable_data  = orm_relationship("WearableData", back_populates="trip")
     taxi_routes    = orm_relationship("TaxiRoute",    back_populates="trip")
     danger_scores  = orm_relationship("DangerScore",  back_populates="trip")
-=======
-    user          = relationship("User",         back_populates="trips")
-    alerts        = relationship("Alert",        back_populates="trip")
-    wearable_data = relationship("WearableData", back_populates="trip")
-    taxi_routes   = relationship("TaxiRoute",    back_populates="trip")
-    danger_scores = relationship("DangerScore",  back_populates="trip")
->>>>>>> 7fcd868ff4effc6c2ec7f6c426f29c699c4410e2
 
 
 class WearableData(Base):
