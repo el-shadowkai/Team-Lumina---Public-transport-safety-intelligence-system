@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship as orm_relationship
 from datetime import datetime
 
 Base = declarative_base()
@@ -17,10 +17,10 @@ class User(Base):
     is_active   = Column(Boolean, default=True)
     created_at  = Column(DateTime, default=datetime.utcnow)
 
-    trips            = relationship("Trip",           back_populates="user")
-    trusted_contacts = relationship("TrustedContact", back_populates="user")
-    wearable_data    = relationship("WearableData",   back_populates="user")
-    alerts           = relationship("Alert",          back_populates="user")
+    trips            = orm_relationship("Trip",           back_populates="user")
+    trusted_contacts = orm_relationship("TrustedContact", back_populates="user")
+    wearable_data    = orm_relationship("WearableData",   back_populates="user")
+    alerts           = orm_relationship("Alert",          back_populates="user")
 
 
 class TrustedContact(Base):
@@ -33,7 +33,7 @@ class TrustedContact(Base):
     relationship = Column(String(50),  nullable=True)
     created_at   = Column(DateTime, default=datetime.utcnow)
 
-    user = relationship("User", back_populates="trusted_contacts")
+    user = orm_relationship("User", back_populates="trusted_contacts")
 
 
 class Trip(Base):
@@ -54,11 +54,11 @@ class Trip(Base):
     end_time       = Column(DateTime, nullable=True)
     status         = Column(String(20), default="ACTIVE")  # ACTIVE / COMPLETED / EMERGENCY
 
-    user           = relationship("User",         back_populates="trips")
-    alerts         = relationship("Alert",        back_populates="trip")
-    wearable_data  = relationship("WearableData", back_populates="trip")
-    taxi_routes    = relationship("TaxiRoute",    back_populates="trip")
-    danger_scores  = relationship("DangerScore",  back_populates="trip")
+    user           = orm_relationship("User",         back_populates="trips")
+    alerts         = orm_relationship("Alert",        back_populates="trip")
+    wearable_data  = orm_relationship("WearableData", back_populates="trip")
+    taxi_routes    = orm_relationship("TaxiRoute",    back_populates="trip")
+    danger_scores  = orm_relationship("DangerScore",  back_populates="trip")
 
 
 class WearableData(Base):
@@ -72,8 +72,8 @@ class WearableData(Base):
     distress_detected = Column(Boolean, default=False)
     recorded_at      = Column(DateTime, default=datetime.utcnow)
 
-    user = relationship("User", back_populates="wearable_data")
-    trip = relationship("Trip", back_populates="wearable_data")
+    user = orm_relationship("User", back_populates="wearable_data")
+    trip = orm_relationship("Trip", back_populates="wearable_data")
 
 
 class TaxiRoute(Base):
@@ -87,7 +87,7 @@ class TaxiRoute(Base):
     deviation_distance = Column(Float, default=0.0)   # metres
     recorded_at        = Column(DateTime, default=datetime.utcnow)
 
-    trip = relationship("Trip", back_populates="taxi_routes")
+    trip = orm_relationship("Trip", back_populates="taxi_routes")
 
 
 class BusEnvironment(Base):
@@ -148,7 +148,7 @@ class DangerScore(Base):
     risk_level           = Column(String(20), default="SAFE")
     recorded_at          = Column(DateTime, default=datetime.utcnow)
 
-    trip = relationship("Trip", back_populates="danger_scores")
+    trip = orm_relationship("Trip", back_populates="danger_scores")
 
 
 class Alert(Base):
@@ -165,10 +165,10 @@ class Alert(Base):
     created_at    = Column(DateTime, default=datetime.utcnow)
     resolved_at   = Column(DateTime, nullable=True)
 
-    user          = relationship("User", back_populates="alerts")
-    trip          = relationship("Trip", back_populates="alerts")
-    notifications = relationship("Notification", back_populates="alert")
-    audio_records = relationship("AudioRecord",  back_populates="alert")
+    user          = orm_relationship("User", back_populates="alerts")
+    trip          = orm_relationship("Trip", back_populates="alerts")
+    notifications = orm_relationship("Notification", back_populates="alert")
+    audio_records = orm_relationship("AudioRecord",  back_populates="alert")
 
 
 class Notification(Base):
@@ -183,7 +183,7 @@ class Notification(Base):
     status            = Column(String(20),  default="SENT")
     sent_at           = Column(DateTime, default=datetime.utcnow)
 
-    alert = relationship("Alert", back_populates="notifications")
+    alert = orm_relationship("Alert", back_populates="notifications")
 
 
 class AudioRecord(Base):
@@ -196,7 +196,7 @@ class AudioRecord(Base):
     duration   = Column(Integer, default=30)   # seconds
     recorded_at = Column(DateTime, default=datetime.utcnow)
 
-    alert = relationship("Alert", back_populates="audio_records")
+    alert = orm_relationship("Alert", back_populates="audio_records")
 
 
 class PoliceStation(Base):

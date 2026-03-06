@@ -45,7 +45,7 @@ INC_TYPES = ["SOS", "Route Deviation", "Heart Rate Spike", "High Risk Zone"]
 ICON_MAP  = {"SOS": "exclamation",  "Route Deviation": "road",
              "Heart Rate Spike": "heartbeat", "High Risk Zone": "warning"}
 COLOR_MAP = {"SOS": "red",          "Route Deviation": "orange",
-             "Heart Rate Spike": "purple",    "High Risk Zone": "cadetblue"}
+             "Heart Rate Spike": "purple",    "High Risk Zone": "blue"}
 
 def _gen_live_incidents(n=15):
     now = datetime.datetime.now()
@@ -77,7 +77,7 @@ def _build_map(
     show_risk_zones=True,
     show_incidents=True,
     filter_type="All",
-    map_style="cartodbdark_matter",
+    map_style="cartodbpositron",
 ):
     m = folium.Map(location=[11.0168, 76.9558], zoom_start=12, tiles=map_style)
 
@@ -170,7 +170,7 @@ def show():
     show_risk_zones = ctrl2.checkbox("⚠️ Risk Zones",      value=True)
     show_incidents  = ctrl3.checkbox("🚨 Incidents",       value=True)
     filter_type     = ctrl4.selectbox("Filter Incidents", ["All", "SOS", "Route Deviation", "Heart Rate Spike", "High Risk Zone"])
-    map_style       = ctrl5.selectbox("Map Style", ["cartodbdark_matter", "cartodbpositron", "OpenStreetMap"])
+    map_style       = ctrl5.selectbox("Map Style", ["cartodbpositron", "cartodbdark_matter", "OpenStreetMap"])
 
     # ── Build & render map ────────────────────────────────────────────────────
     m = _build_map(
@@ -189,13 +189,14 @@ def show():
     st.markdown("""
     <div style="
         display: flex; flex-wrap: wrap; gap: 1.2rem;
-        background: rgba(255,255,255,0.03);
-        border: 1px solid rgba(255,255,255,0.07);
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 8px;
         padding: 0.8rem 1.2rem;
         font-size: 0.78rem;
-        color: #94a3b8;
+        color: #475569;
         margin-top: 0.6rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     ">
       <span>🔵 Police Station</span>
       <span>🔴 SOS Alert</span>
@@ -221,8 +222,8 @@ def show():
         st.success("No active incidents match the current filter.")
     else:
         for inc in active_list:
-            type_color = {"SOS": "#ff4444", "Route Deviation": "#ffaa00",
-                          "Heart Rate Spike": "#a78bfa", "High Risk Zone": "#38bdf8"}.get(inc["type"], "#00ffb4")
+            type_color = {"SOS": "#ef4444", "Route Deviation": "#f59e0b",
+                          "Heart Rate Spike": "#8b5cf6", "High Risk Zone": "#0ea5e9"}.get(inc["type"], "#10b981")
 
             c_a, c_b, c_c, c_d = st.columns([2, 2, 2, 1])
             c_a.markdown(f"**{inc['name']}** — {inc['mode']}")

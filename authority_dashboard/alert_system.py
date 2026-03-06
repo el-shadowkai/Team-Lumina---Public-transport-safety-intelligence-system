@@ -22,10 +22,10 @@ POLICE_STATIONS = [
 
 def _new_alert():
     types = [
-        ("SOS",              "🚨", "#ff4444",  "CRITICAL"),
-        ("Route Deviation",  "⚠️", "#ffaa00",  "HIGH"),
-        ("Heart Rate Spike", "❤️", "#a78bfa",  "MEDIUM"),
-        ("High Risk Zone",   "🔴", "#38bdf8",  "LOW"),
+        ("SOS",              "🚨", "#ef4444",  "CRITICAL"),
+        ("Route Deviation",  "⚠️", "#f59e0b",  "HIGH"),
+        ("Heart Rate Spike", "❤️", "#8b5cf6",  "MEDIUM"),
+        ("High Risk Zone",   "🔴", "#0ea5e9",  "LOW"),
     ]
     t, icon, color, severity = random.choice(types)
     return {
@@ -107,36 +107,37 @@ def show():
     else:
         for alert in pending:
             ack_label = "✓ ACK" if alert["acknowledged"] else "NEW"
-            ack_color = "#00ffb4" if alert["acknowledged"] else "#ff4444"
+            ack_color = "#10b981" if alert["acknowledged"] else "#ef4444"
 
             with st.container():
                 st.markdown(f"""
                 <div style="
-                    background: rgba(255,255,255,0.03);
+                    background: #ffffff;
                     border: 1px solid {alert['color']}44;
                     border-left: 4px solid {alert['color']};
                     border-radius: 8px;
                     padding: 1rem 1.2rem;
                     margin-bottom: 0.6rem;
                     font-size: 0.82rem;
+                    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
                 ">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
                     <span style="font-size:1rem; font-weight:700; color:{alert['color']}">
                       {alert['icon']}  {alert['type']}  —  {alert['id']}
                     </span>
                     <span style="
-                      background: rgba(0,0,0,0.3);
+                      background: rgba(0,0,0,0.03);
                       border: 1px solid {ack_color}55;
                       color: {ack_color};
                       font-size: 0.65rem; letter-spacing: 0.1em;
                       padding: 2px 8px; border-radius: 4px;
                     ">{ack_label}</span>
                   </div>
-                  <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:0.4rem; color:#94a3b8;">
-                    <div><b style="color:#e2e8f0">{alert['name']}</b><br><span style="font-size:0.7rem">Passenger</span></div>
-                    <div><b style="color:#e2e8f0">{alert['location']}</b><br><span style="font-size:0.7rem">Location</span></div>
-                    <div><b style="color:#e2e8f0">{alert['mode']}</b><br><span style="font-size:0.7rem">Mode</span></div>
-                    <div><b style="color:{'#ff4444' if alert['hr']>105 else '#00ffb4'}">{alert['hr']} BPM</b><br><span style="font-size:0.7rem">Heart Rate</span></div>
+                  <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:0.4rem; color:#64748b;">
+                    <div><b style="color:#0f172a">{alert['name']}</b><br><span style="font-size:0.7rem">Passenger</span></div>
+                    <div><b style="color:#0f172a">{alert['location']}</b><br><span style="font-size:0.7rem">Location</span></div>
+                    <div><b style="color:#0f172a">{alert['mode']}</b><br><span style="font-size:0.7rem">Mode</span></div>
+                    <div><b style="color:{'#ef4444' if alert['hr']>105 else '#10b981'}">{alert['hr']} BPM</b><br><span style="font-size:0.7rem">Heart Rate</span></div>
                   </div>
                   <div style="margin-top:0.5rem; color:#475569; font-size:0.7rem;">
                     Nearest Station: {alert['station']}  ·  {alert['time']}  ·  {alert['lat']}, {alert['lon']}

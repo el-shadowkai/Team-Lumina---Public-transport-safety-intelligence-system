@@ -26,118 +26,199 @@ st.markdown(
     """
 <style>
 /* ── base ─────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Inter:wght@300;400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
-html, body, [class*="css"]  { font-family: 'Inter', sans-serif; }
-.stApp { background: #060b17; color: #e2e8f0; }
+html, body, [class*="css"]  { font-family: 'JetBrains Mono', monospace; }
+.stApp {
+    background: 
+        radial-gradient(circle at 10% 10%, rgba(11, 61, 145, 0.05), transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(252, 61, 33, 0.05), transparent 40%),
+        #ffffff; /* Clean spacecraft white */
+    color: #1e293b;
+}
 
 /* ── hide default chrome ──────────────── */
 #MainMenu, footer, header { visibility: hidden; }
-.block-container { padding-top: 2rem; padding-bottom: 4rem; }
+.block-container { padding-top: 1.5rem; padding-bottom: 4rem; max-width: 1200px; }
 
 /* ── hero title ───────────────────────── */
 .hero-title {
-    font-family: 'Syne', sans-serif;
-    font-size: 3.6rem;
-    font-weight: 800;
-    background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #f472b6 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 5rem;
+    font-weight: 700;
+    color: #0b3d91; /* NASA Meatball Blue */
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
     line-height: 1.1;
     margin: 0;
+    text-shadow: 0 4px 15px rgba(11, 61, 145, 0.15);
 }
+
 .hero-sub {
-    font-size: 1.05rem;
-    color: #94a3b8;
-    margin-top: 0.4rem;
-    letter-spacing: 0.03em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.1rem;
+    color: #475569;
+    margin-top: 0.8rem;
+    letter-spacing: 0.05em;
+    font-weight: 500;
 }
 
 /* ── pill badge ───────────────────────── */
 .badge {
-    display: inline-block;
-    background: rgba(56,189,248,0.12);
-    border: 1px solid rgba(56,189,248,0.35);
-    color: #38bdf8;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    padding: 3px 10px;
-    border-radius: 99px;
+    display: inline-flex;
+    align-items: center;
+    background: rgba(11, 61, 145, 0.08);
+    border: 1px solid rgba(11, 61, 145, 0.3);
+    color: #0b3d91;
+    font-size: 0.8rem;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    padding: 8px 18px;
+    border-radius: 4px;
     text-transform: uppercase;
-    margin-bottom: 0.6rem;
+    margin-bottom: 1.2rem;
 }
 
 /* ── transport cards ──────────────────── */
-.card-grid { display: flex; gap: 1.2rem; flex-wrap: wrap; margin: 1.4rem 0; }
+.card-grid { display: flex; gap: 1.6rem; flex-wrap: wrap; margin: 2rem 0; }
 
 .t-card {
-    flex: 1 1 180px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.09);
-    border-radius: 16px;
-    padding: 1.5rem 1.2rem 1.2rem;
+    flex: 1 1 200px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2.5rem 1.6rem;
     text-align: center;
     cursor: pointer;
-    transition: all 0.25s;
-    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+.t-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: #0b3d91;
+    transition: 0.3s;
 }
 .t-card:hover {
-    background: rgba(255,255,255,0.08);
-    border-color: rgba(56,189,248,0.45);
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px rgba(56,189,248,0.15);
+    border-color: #0b3d91;
+    transform: translateY(-4px);
+    box-shadow: 0 12px 20px rgba(11, 61, 145, 0.1);
 }
-.t-card .icon  { font-size: 2.6rem; margin-bottom: 0.5rem; }
+.t-card .icon  { 
+    font-size: 3.5rem; 
+    margin-bottom: 1.2rem; 
+    display: inline-block;
+    transition: transform 0.4s ease;
+}
+.t-card:hover .icon { transform: scale(1.1); filter: drop-shadow(0 4px 8px rgba(11, 61, 145, 0.2));}
+
 .t-card .label {
-    font-family: 'Syne', sans-serif;
-    font-size: 1rem;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.4rem;
     font-weight: 700;
-    color: #f1f5f9;
+    color: #0f172a;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
 }
-.t-card .desc  { font-size: 0.78rem; color: #94a3b8; margin-top: 0.2rem; }
+.t-card .desc  { font-size: 0.8rem; color: #64748b; margin-top: 0.6rem; line-height: 1.5; font-weight: 400;}
 
 /* ── stat strip ───────────────────────── */
 .stat-strip {
     display: flex; gap: 1rem; flex-wrap: wrap;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 12px;
-    padding: 1rem 1.4rem;
-    margin: 1rem 0;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 1.8rem;
+    margin: 1.8rem 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
 }
-.stat-item { text-align: center; flex: 1 1 100px; }
-.stat-val  { font-size: 1.5rem; font-weight: 700; color: #38bdf8; }
-.stat-lbl  { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; }
+.stat-item { text-align: center; flex: 1 1 100px; border-right: 1px solid #e2e8f0; }
+.stat-item:last-child { border-right: none; }
+.stat-val  { 
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 2.2rem; 
+    font-weight: 700; 
+    color: #0b3d91; 
+}
+.stat-lbl  { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.2em; font-weight: 600; margin-top: 6px;}
 
 /* ── buttons ─────────────────────────── */
 div[data-testid="stButton"] > button {
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-    transition: all 0.2s !important;
+    font-family: 'Rajdhani', sans-serif !important;
+    border-radius: 2px !important;
+    font-weight: 700 !important;
+    font-size: 1rem !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase;
+    transition: all 0.3s ease !important;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0b3d91;
+    padding: 0.5rem 1rem !important;
 }
 div[data-testid="stButton"] > button:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(56,189,248,0.25) !important;
+    background: rgba(11, 61, 145, 0.05);
+    box-shadow: 0 4px 10px rgba(11, 61, 145, 0.1) !important;
+    border-color: #0b3d91;
+}
+div[data-testid="stButton"] > button[kind="primary"] {
+    background: #fc3d21; /* NASA Red */
+    border: none;
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(252, 61, 33, 0.3);
+}
+div[data-testid="stButton"] > button[kind="primary"]:hover {
+    background: #e02e12;
+    box-shadow: 0 6px 15px rgba(252, 61, 33, 0.4) !important;
+    color: #ffffff;
+}
+
+/* ── Hero SOS button modifier ── */
+.hero-sos-btn > div > button {
+    font-size: 1.4rem !important;
+    padding: 1.5rem !important;
+    border-radius: 4px !important;
+    animation: sos-pulse-light 2s infinite;
+}
+@keyframes sos-pulse-light {
+    0% { box-shadow: 0 0 0 0 rgba(252, 61, 33, 0.4); }
+    70% { box-shadow: 0 0 0 20px rgba(252, 61, 33, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(252, 61, 33, 0); }
 }
 
 /* ── divider ──────────────────────────── */
-hr { border-color: rgba(255,255,255,0.07) !important; }
-
-/* ── back button ──────────────────────── */
-.back-btn > div > button {
-    background: rgba(255,255,255,0.06) !important;
-    color: #94a3b8 !important;
-    border: 1px solid rgba(255,255,255,0.1) !important;
-}
+hr { border-color: #cbd5e1 !important; margin: 2.5rem 0 !important; }
 
 /* ── metrics ──────────────────────────── */
 [data-testid="metric-container"] {
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 12px;
-    padding: 1rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 1.4rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+[data-testid="metric-container"]:hover {
+    box-shadow: 0 8px 15px rgba(11, 61, 145, 0.08);
+    border-color: #0b3d91;
+}
+[data-testid="stMetricValue"] {
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    color: #0f172a;
+}
+[data-testid="stMetricLabel"] {
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
 }
 </style>
 """,
@@ -166,9 +247,16 @@ def go(page):
     # Reset sub-states when navigating away
     st.session_state["taxi_started"]  = False
     st.session_state["taxi_pos"]      = 0
+    st.session_state["is_auto_running"] = False
     st.session_state["metro_started"] = False
+    st.session_state["metro_pos"] = 0
+    st.session_state["metro_is_auto"] = False
+    st.session_state["bus_started"] = False
+    st.session_state["bus_pos"] = 0
+    st.session_state["bus_is_auto"] = False
     st.session_state["bus_analysed"]  = False
     st.session_state["sos_active"]    = False
+    st.session_state["critical_alert"] = None
     st.rerun()
 
 # ─────────────────────────────────────────────
@@ -180,9 +268,21 @@ if st.session_state["page"] == "home":
     st.markdown('<div class="badge">AI-Powered Safety Platform</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="hero-title">SafeSphere</h1>', unsafe_allow_html=True)
     st.markdown(
-        '<p class="hero-sub">Real-time public transport safety intelligence for Coimbatore</p>',
+        '<p class="hero-sub" style="margin-bottom: 2rem;">Real-time public transport safety intelligence for Coimbatore</p>',
         unsafe_allow_html=True,
     )
+
+    # ── Emergency button (TOP) ────────────────────────────────────────────────
+    st.markdown('<div class="hero-sos-btn">', unsafe_allow_html=True)
+    if st.button(
+        "🚨  ACTIVATE EMERGENCY SOS NOW",
+        use_container_width=True,
+        type="primary",
+        key="btn_sos_top",
+    ):
+        go("sos")
+    st.markdown('</div>', unsafe_allow_html=True)
+    st.divider()
 
     # ── Stats strip ───────────────────────────────────────────────────────────
     st.markdown(
@@ -249,18 +349,6 @@ if st.session_state["page"] == "home":
 
     st.divider()
 
-    # ── Emergency button ──────────────────────────────────────────────────────
-    st.markdown("### 🚨 Emergency")
-    if st.button(
-        "🚨  EMERGENCY CENTER — Activate SOS",
-        use_container_width=True,
-        type="primary",
-        key="btn_sos",
-    ):
-        go("sos")
-
-    st.divider()
-
     # ── Feature overview ──────────────────────────────────────────────────────
     with st.expander("ℹ️ About SafeSphere"):
         st.write(
@@ -283,39 +371,43 @@ if st.session_state["page"] == "home":
 # TAXI
 # ─────────────────────────────────────────────
 elif st.session_state["page"] == "taxi":
+    col1, _ = st.columns([1, 4])
+    if col1.button("⬅ BACK TO HUB", key="back_taxi_top", use_container_width=True):
+        go("home")
+    st.divider()
     from modes.taxi_mode import show as taxi_show
     taxi_show()
-    st.divider()
-    if st.button("← Back to Home", key="back_taxi"):
-        go("home")
 
 # ─────────────────────────────────────────────
 # BUS
 # ─────────────────────────────────────────────
 elif st.session_state["page"] == "bus":
+    col1, _ = st.columns([1, 4])
+    if col1.button("⬅ BACK TO HUB", key="back_bus_top", use_container_width=True):
+        go("home")
+    st.divider()
     from modes.bus_mode import show as bus_show
     bus_show()
-    st.divider()
-    if st.button("← Back to Home", key="back_bus"):
-        go("home")
 
 # ─────────────────────────────────────────────
 # METRO
 # ─────────────────────────────────────────────
 elif st.session_state["page"] == "metro":
+    col1, _ = st.columns([1, 4])
+    if col1.button("⬅ BACK TO HUB", key="back_metro_top", use_container_width=True):
+        go("home")
+    st.divider()
     from modes.metro_mode import show as metro_show
     metro_show()
-    st.divider()
-    if st.button("← Back to Home", key="back_metro"):
-        go("home")
 
 # ─────────────────────────────────────────────
 # SOS
 # ─────────────────────────────────────────────
 elif st.session_state["page"] == "sos":
+    col1, _ = st.columns([1, 4])
+    if col1.button("⬅ BACK TO HUB", key="back_sos_top", use_container_width=True):
+        go("home")
+    st.divider()
     from components.sos_button import sos_panel
     st.title("🚨 Emergency Center")
     sos_panel()
-    st.divider()
-    if st.button("← Back to Home", key="back_sos"):
-        go("home")

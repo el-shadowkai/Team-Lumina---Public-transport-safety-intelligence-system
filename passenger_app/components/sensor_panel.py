@@ -34,6 +34,8 @@ def sensor_panel(simulate=True, heart_rate=None, lighting=None, crowd_density=No
     col3.metric("👥 Crowd Density",  crowd_density,          "High" if crowd_density > 70 else "Normal")
     col4.metric("⚠️ Danger Score",   danger_score,           "ALERT" if danger_score > 65 else "OK")
 
+    st.markdown(f"**Danger Meter:** `{danger_score}/100`")
+    st.progress(min(int(danger_score), 100))
     st.divider()
 
     if danger_score < 40:

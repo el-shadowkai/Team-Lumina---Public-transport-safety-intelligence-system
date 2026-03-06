@@ -95,7 +95,7 @@ def show():
         return
 
     for inc in filtered:
-        status_color = {"ACTIVE": "#ff4444", "RESOLVED": "#00ffb4", "PENDING": "#ffaa00"}.get(inc["status"], "#94a3b8")
+        status_color = {"ACTIVE": "#ef4444", "RESOLVED": "#10b981", "PENDING": "#f59e0b"}.get(inc["status"], "#64748b")
 
         with st.expander(
             f"{inc['icon']}  {inc['id']}  ·  {inc['name']}  ·  {inc['location']}  ·  {inc['date']} {inc['time']}",
