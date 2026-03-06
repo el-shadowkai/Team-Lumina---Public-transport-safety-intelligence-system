@@ -1,5 +1,5 @@
 import streamlit as st
-
+import time
 
 st.set_page_config(
     page_title="SafeSphere — Authority Dashboard",
@@ -7,6 +7,36 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+
+# Initialize session state for UI persistence during refreshes
+if "selected_alert_id" not in st.session_state:
+    st.session_state.selected_alert_id = None
+
+# Smooth refresh with CSS transitions - reduces visual flicker
+st.markdown("""
+<style>
+/* Smooth transitions for all elements to reduce flicker during refresh */
+body, .block-container, .stApp { 
+    transition: opacity 0.3s ease-in-out;
+    animation: smoothLoad 0.3s ease-out;
+}
+@keyframes smoothLoad { 
+    from { opacity: 0.98; transform: translateY(2px); } 
+    to { opacity: 1; transform: translateY(0); } 
+}
+
+/* Prevent layout shift during updates */
+.metric-card, .stat-card, .alert-row {
+    will-change: transform;
+    backface-visibility: hidden;
+}
+
+/* Smooth content updates */
+[data-testid="element-container"] {
+    transition: all 0.2s ease-in-out;
+}
+</style>
+""", unsafe_allow_html=True)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # GLOBAL CSS
@@ -17,10 +47,10 @@ st.markdown("""
 
 html, body, [class*="css"] {
     font-family: 'JetBrains Mono', monospace;
-    background: #ffffff; /* Spacecraft White */
-    color: #1e293b;
+    background: #0f172a; /* Dark background */
+    color: #e2e8f0;
 }
-.stApp { background: #ffffff; }
+.stApp { background: #0f172a; }
 #MainMenu, footer, header { visibility: hidden; }
 .block-container { padding-top: 1.5rem; padding-bottom: 3rem; max-width: 1400px; }
 
@@ -29,14 +59,14 @@ html, body, [class*="css"] {
     content: '';
     position: fixed; inset: 0;
     background: 
-        radial-gradient(circle at 50% 0%, rgba(11, 61, 145, 0.05), transparent 50%),
-        radial-gradient(circle at 10% 90%, rgba(252, 61, 33, 0.03), transparent 40%),
+        radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.05), transparent 50%),
+        radial-gradient(circle at 10% 90%, rgba(252, 61, 33, 0.05), transparent 40%),
         repeating-linear-gradient(
             0deg,
             transparent,
             transparent 2px,
-            rgba(0,0,0,0.015) 2px,
-            rgba(0,0,0,0.015) 4px
+            rgba(255,255,255,0.02) 2px,
+            rgba(255,255,255,0.02) 4px
         );
     pointer-events: none;
     z-index: 0;
@@ -45,23 +75,23 @@ html, body, [class*="css"] {
 /* ── header bar ── */
 .auth-header {
     display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 1px solid rgba(11, 61, 145, 0.2);
+    border-bottom: 1px solid rgba(0, 229, 255, 0.2);
     padding-bottom: 1rem; margin-bottom: 1.8rem;
     position: relative;
 }
 .auth-header::after {
     content: ''; position: absolute; bottom: -1px; left: 0; width: 300px; height: 1px;
-    background: linear-gradient(90deg, #0b3d91, transparent);
+    background: linear-gradient(90deg, #00e5ff, transparent);
 }
 .auth-title {
     font-family: 'Rajdhani', sans-serif;
     font-size: 2.2rem; font-weight: 700;
-    color: #0b3d91;
+    color: #00e5ff;
     letter-spacing: 0.15em;
     text-transform: uppercase;
 }
 .auth-sub {
-    font-size: 0.68rem; color: #64748b;
+    font-size: 0.68rem; color: #cbd5e1;
     letter-spacing: 0.2em; text-transform: uppercase; margin-top: 2px;
 }
 .live-badge {
@@ -85,23 +115,23 @@ html, body, [class*="css"] {
 .stat-row { display: flex; gap: 1rem; margin-bottom: 1.6rem; flex-wrap: wrap; }
 .stat-card {
     flex: 1 1 140px;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
+    background: #1e293b;
+    border: 1px solid #334155;
     border-radius: 4px;
     padding: 1rem 1.2rem;
     position: relative; overflow: hidden;
     transition: all 0.3s;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
 }
 .stat-card:hover { 
     transform: translateY(-2px);
-    border-color: #0b3d91;
-    box-shadow: 0 8px 15px rgba(11, 61, 145, 0.1); 
+    border-color: #00e5ff;
+    box-shadow: 0 8px 15px rgba(0, 229, 255, 0.1); 
 }
 .stat-card::after {
     content: ''; position: absolute; top: 0; left: 0;
     width: 4px; height: 100%;
-    background: #0b3d91;
+    background: #00e5ff;
 }
 .stat-card.red::after   { background: #fc3d21; }
 .stat-card.amber::after { background: #d97706; }
@@ -109,48 +139,48 @@ html, body, [class*="css"] {
 .stat-val {
     font-family: 'Rajdhani', sans-serif;
     font-size: 2.6rem; font-weight: 700;
-    line-height: 1; color: #1e293b;
+    line-height: 1; color: #e2e8f0;
 }
 .stat-card.red   .stat-val { color: #dc2626; }
 .stat-card.amber .stat-val { color: #d97706; }
 .stat-card.blue  .stat-val { color: #4f46e5; }
-.stat-lbl { font-size: 0.65rem; color: #64748b; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px; font-weight: 600; }
+.stat-lbl { font-size: 0.65rem; color: #cbd5e1; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px; font-weight: 600; }
 
 /* ── alert table ── */
 .alert-row {
     display: flex; align-items: center; gap: 0.8rem;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: #1e293b;
+    border: 1px solid #334155;
     border-radius: 4px;
     padding: 0.75rem 1rem;
     margin-bottom: 0.5rem;
     transition: all 0.2s;
     font-size: 0.82rem;
-    color: #1e293b;
+    color: #e2e8f0;
 }
-.alert-row:hover { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
-.alert-row.sos   { border-left: 4px solid #fc3d21; background: linear-gradient(90deg, rgba(252,61,33,0.05) 0%, transparent 100%); }
-.alert-row.dev   { border-left: 4px solid #f59e0b; background: linear-gradient(90deg, rgba(245,158,11,0.05) 0%, transparent 100%); }
-.alert-row.dist  { border-left: 4px solid #8b5cf6; background: linear-gradient(90deg, rgba(139,92,246,0.05) 0%, transparent 100%); }
-.alert-row.info  { border-left: 4px solid #0284c7; }
+.alert-row:hover { background: #334155; border-color: #00e5ff; box-shadow: 0 2px 4px rgba(0, 229, 255, 0.1); }
+.alert-row.sos   { border-left: 4px solid #fc3d21; background: linear-gradient(90deg, rgba(252,61,33,0.1) 0%, transparent 100%); }
+.alert-row.dev   { border-left: 4px solid #f59e0b; background: linear-gradient(90deg, rgba(245,158,11,0.1) 0%, transparent 100%); }
+.alert-row.dist  { border-left: 4px solid #8b5cf6; background: linear-gradient(90deg, rgba(139,92,246,0.1) 0%, transparent 100%); }
+.alert-row.info  { border-left: 4px solid #00e5ff; }
 
 .badge-sos  { background: rgba(252,61,33,0.1); color: #dc2626; border: 1px solid rgba(252,61,33,0.2); padding: 2px 8px; border-radius: 2px; font-size: 0.65rem; letter-spacing: 0.06em; white-space: nowrap; font-weight:700; }
 .badge-dev  { background: rgba(245,158,11,0.1); color: #d97706; border: 1px solid rgba(245,158,11,0.2); padding: 2px 8px; border-radius: 2px; font-size: 0.65rem; letter-spacing: 0.06em; white-space: nowrap; font-weight:700; }
 .badge-dist { background: rgba(139,92,246,0.1); color: #7c3aed; border: 1px solid rgba(139,92,246,0.2); padding: 2px 8px; border-radius: 2px; font-size: 0.65rem; letter-spacing: 0.06em; white-space: nowrap; font-weight:700; }
 .badge-info { background: rgba(2,132,199,0.1); color: #0284c7; border: 1px solid rgba(2,132,199,0.2); padding: 2px 8px; border-radius: 2px; font-size: 0.65rem; letter-spacing: 0.06em; white-space: nowrap; font-weight:700; }
 
-.al-name  { font-weight: 700; color: #0f172a; min-width: 90px; }
-.al-loc   { color: #475569; flex: 1; }
-.al-mode  { color: #64748b; font-size: 0.72rem; }
-.al-time  { color: #94a3b8; font-size: 0.68rem; white-space: nowrap; }
+.al-name  { font-weight: 700; color: #00e5ff; min-width: 90px; }
+.al-loc   { color: #cbd5e1; flex: 1; }
+.al-mode  { color: #94a3b8; font-size: 0.72rem; }
+.al-time  { color: #64748b; font-size: 0.68rem; white-space: nowrap; }
 
 /* ── section headers ── */
 .section-hdr {
     font-family: 'Rajdhani', sans-serif;
     font-size: 0.8rem; font-weight: 700;
-    color: #0b3d91; letter-spacing: 0.25em;
+    color: #00e5ff; letter-spacing: 0.25em;
     text-transform: uppercase;
-    border-bottom: 1px solid #cbd5e1;
+    border-bottom: 1px solid #334155;
     padding-bottom: 0.4rem; margin-bottom: 1rem;
 }
 
@@ -161,42 +191,56 @@ div[data-testid="stButton"] > button {
     font-size: 0.78rem !important;
     letter-spacing: 0.1em !important;
     transition: all 0.3s !important;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    color: #0b3d91;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #00e5ff;
     font-weight: 600;
     text-transform: uppercase;
 }
 div[data-testid="stButton"] > button:hover { 
     transform: translateY(-2px) !important; 
-    box-shadow: 0 4px 10px rgba(11,61,145,0.1) !important; 
-    border-color: #0b3d91; 
-    background: rgba(11,61,145,0.05);
+    box-shadow: 0 4px 10px rgba(0, 229, 255, 0.2) !important; 
+    border-color: #00e5ff; 
+    background: rgba(0, 229, 255, 0.05);
 }
 
 /* ── tabs ── */
-.stTabs [data-baseweb="tab-list"] { gap: 8px; background: transparent; border-bottom: 1px solid #cbd5e1; }
+.stTabs [data-baseweb="tab-list"] { gap: 8px; background: transparent; border-bottom: 1px solid #334155; }
 .stTabs [data-baseweb="tab"] {
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.75rem; letter-spacing: 0.1em;
-    background: transparent; color: #64748b;
+    background: transparent; color: #94a3b8;
     border-radius: 2px 2px 0 0; padding: 8px 16px;
     font-weight: 600; border: 1px solid transparent; border-bottom: none;
     text-transform: uppercase;
 }
 .stTabs [aria-selected="true"] { 
-    background: rgba(11,61,145,0.05) !important; 
-    color: #0b3d91 !important; 
-    border: 1px solid rgba(11,61,145,0.2) !important; 
-    border-bottom: 2px solid #0b3d91 !important; 
+    background: rgba(0, 229, 255, 0.05) !important; 
+    color: #00e5ff !important; 
+    border: 1px solid rgba(0, 229, 255, 0.2) !important; 
+    border-bottom: 2px solid #00e5ff !important; 
 }
 
 /* ── divider ── */
-hr { border-color: #e2e8f0 !important; }
+hr { border-color: #334155 !important; }
 
 /* ── selectbox / text inputs ── */
-.stSelectbox label, .stTextInput label { color: #475569 !important; font-size: 0.72rem !important; letter-spacing: 0.15em !important; font-weight: 600 !important; text-transform: uppercase; }
-.stSelectbox [data-baseweb="select"] > div { background: #ffffff; border: 1px solid #cbd5e1; color: #1e293b; }
+.stSelectbox label, .stTextInput label { color: #cbd5e1 !important; font-size: 0.72rem !important; letter-spacing: 0.15em !important; font-weight: 600 !important; text-transform: uppercase; }
+.stSelectbox [data-baseweb="select"] > div { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
+
+/* ── smooth map transitions ── */
+[data-testid="stIFrame"] {
+    transition: opacity 0.3s ease-in-out !important;
+    animation: mapFadeIn 0.4s ease-out;
+}
+@keyframes mapFadeIn {
+    from { opacity: 0.95; }
+    to { opacity: 1; }
+}
+.folium-map {
+    will-change: opacity;
+    backface-visibility: hidden;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -205,6 +249,7 @@ hr { border-color: #e2e8f0 !important; }
 # ─────────────────────────────────────────────────────────────────────────────
 import datetime, random, json, os, math
 import pandas as pd
+import folium
 from streamlit_folium import st_folium
 
 BASE_DIR = os.path.dirname(os.path.dirname(__file__))
@@ -221,6 +266,69 @@ def _load_csv(fname):
         return pd.read_csv(os.path.join(BASE_DIR, "data", fname))
     except Exception:
         return pd.DataFrame()
+
+# ── Cached map builders for smooth rendering (prevent flicker) ────────────────
+@st.cache_data(ttl=2)  # Cache for 2 seconds to allow updates but prevent flicker
+def build_small_zone_map(zone_lat_lon, zone_color, sel_location):
+    """Build map for risk zone with smoother transitions"""
+    m_small = folium.Map(location=zone_lat_lon, zoom_start=14, tiles="cartodbpositron")
+    folium.Circle(
+        location=zone_lat_lon,
+        radius=380,
+        color=zone_color,
+        fill=True,
+        fill_opacity=0.15,
+        tooltip=sel_location + ' Risk Area'
+    ).add_to(m_small)
+    return m_small
+
+@st.cache_data(ttl=2)  # Cache for 2 seconds to allow updates but prevent flicker
+def build_incident_map(active_alerts, police_stations):
+    """Build main incident map with all markers"""
+    m = folium.Map(location=[11.0168, 76.9558], zoom_start=12, tiles="cartodbpositron")
+    
+    # Police stations
+    for ps in police_stations:
+        folium.Marker(
+            location=[ps["lat"], ps["lon"]],
+            popup=folium.Popup(f"<b>🚓 {ps['name']}</b>", max_width=200),
+            icon=folium.Icon(color="blue", icon="shield", prefix="fa"),
+        ).add_to(m)
+
+    # Active incidents
+    colors = {"SOS": "red", "Route Deviation": "orange", "Heart Rate Spike": "purple", "High Risk Zone": "cadetblue"}
+    icons  = {"SOS": "exclamation",  "Route Deviation": "road",       "Heart Rate Spike": "heartbeat", "High Risk Zone": "warning"}
+
+    for a in active_alerts:
+        folium.Marker(
+            location=[a["lat"], a["lon"]],
+            popup=folium.Popup(
+                f"<b>{a['icon']} {a['type']}</b><br>"
+                f"Passenger: {a['name']}<br>"
+                f"Mode: {a['mode']}<br>"
+                f"HR: {a['hr']} BPM<br>"
+                f"Time: {a['time']}",
+                max_width=220,
+            ),
+            icon=folium.Icon(
+                color=colors.get(a["type"], "red"),
+                icon=icons.get(a["type"], "exclamation"),
+                prefix="fa",
+            ),
+        ).add_to(m)
+
+    # Risk zones
+    risk_zones = [
+        ([11.0150, 77.0000], "red",    "🔴 Singanallur — High Risk"),
+        ([10.9980, 76.9550], "red",    "🔴 Ukkadam — High Risk"),
+        ([11.0250, 76.9800], "orange", "🟡 Peelamedu — Moderate"),
+        ([11.0168, 76.9558], "green",  "🟢 Gandhipuram — Safe"),
+        ([11.0800, 76.9950], "green",  "🟢 Saravanampatti — Safe"),
+    ]
+    for loc, color, label in risk_zones:
+        folium.Circle(location=loc, radius=350, color=color, fill=True, fill_opacity=0.15, popup=label).add_to(m)
+
+    return m
 
 # ── Live database query ───────────────────────────────────────────────────────
 ALERT_TYPES = {
@@ -303,20 +411,28 @@ else:
     st.markdown("<script>window.sosEmergencyVoicePlayed = false;</script>", unsafe_allow_html=True)
 
 # ─────────────────────────────────────────────────────────────────────────────
-# HEADER
+# HEADER WITH REFRESH CONTROL
 # ─────────────────────────────────────────────────────────────────────────────
-st.markdown(f"""
-<div class="auth-header">
-  <div>
-    <div class="auth-title">⬡ SafeSphere — Authority Command</div>
-    <div class="auth-sub">Coimbatore Transport Safety Intelligence · {datetime.datetime.now().strftime("%d %b %Y")}</div>
-  </div>
-  <div class="live-badge">
-    <div class="live-dot"></div>
-    LIVE MONITORING
-  </div>
-</div>
-""", unsafe_allow_html=True)
+header_col1, header_col2 = st.columns([1, 0.2])
+
+with header_col1:
+    st.markdown(f"""
+    <div class="auth-header">
+      <div>
+        <div class="auth-title">⬡ SafeSphere — Authority Command</div>
+        <div class="auth-sub">Coimbatore Transport Safety Intelligence · {datetime.datetime.now().strftime("%d %b %Y")}</div>
+      </div>
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        LIVE MONITORING
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with header_col2:
+    # Manual refresh button for smooth updates
+    if st.button("🔄 Refresh", key="manual_refresh_btn", use_container_width=True):
+        st.rerun()
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STAT STRIP
@@ -471,17 +587,7 @@ with tab1:
                     zone_lat_lon = [rz['lat'], rz['lon']]
                     break
 
-            m_small = folium.Map(location=zone_lat_lon, zoom_start=14, tiles="cartodbpositron")
-            
-            # Highlight Risk Area
-            folium.Circle(
-                location=zone_lat_lon,
-                radius=380,
-                color=zone_color,
-                fill=True,
-                fill_opacity=0.15,
-                tooltip=sel['location'] + ' Risk Area'
-            ).add_to(m_small)
+            m_small = build_small_zone_map(tuple(zone_lat_lon), zone_color, sel['location'])
             
             # Show all active users in that area
             for a_inf in active:
@@ -493,7 +599,8 @@ with tab1:
                         icon=folium.Icon(color=icon_color, icon="user", prefix="fa")
                     ).add_to(m_small)
             
-            st_folium(m_small, width=None, height=220, returned_objects=[])
+            # Use key to prevent flicker on rerun
+            st_folium(m_small, width=None, height=220, returned_objects=[], key=f"zone_map_{sel_id}")
 
             st.markdown("<br>", unsafe_allow_html=True)
             r1, r2 = st.columns(2)
@@ -534,51 +641,16 @@ with tab5:
     st.markdown('<div class="section-hdr">Live Incident & Station Map</div>', unsafe_allow_html=True)
 
     police_stations = _load_json("police_stations.json")
+    
+    # Convert to tuple for caching (hashable)
+    active_tuple = tuple(tuple(a.items()) for a in active)
+    police_tuple = tuple(tuple(p.items()) for p in police_stations)
 
-    m = folium.Map(location=[11.0168, 76.9558], zoom_start=12, tiles="cartodbpositron")
+    # Use cached map builder for smooth rendering
+    m = build_incident_map(active, police_stations)
 
-    # Police stations
-    for ps in police_stations:
-        folium.Marker(
-            location=[ps["lat"], ps["lon"]],
-            popup=folium.Popup(f"<b>🚓 {ps['name']}</b>", max_width=200),
-            icon=folium.Icon(color="blue", icon="shield", prefix="fa"),
-        ).add_to(m)
-
-    # Active incidents
-    colors = {"SOS": "red", "Route Deviation": "orange", "Heart Rate Spike": "purple", "High Risk Zone": "cadetblue"}
-    icons  = {"SOS": "exclamation",  "Route Deviation": "road",       "Heart Rate Spike": "heartbeat", "High Risk Zone": "warning"}
-
-    for a in active:
-        folium.Marker(
-            location=[a["lat"], a["lon"]],
-            popup=folium.Popup(
-                f"<b>{a['icon']} {a['type']}</b><br>"
-                f"Passenger: {a['name']}<br>"
-                f"Mode: {a['mode']}<br>"
-                f"HR: {a['hr']} BPM<br>"
-                f"Time: {a['time']}",
-                max_width=220,
-            ),
-            icon=folium.Icon(
-                color=colors.get(a["type"], "red"),
-                icon=icons.get(a["type"], "exclamation"),
-                prefix="fa",
-            ),
-        ).add_to(m)
-
-    # Risk zone circles
-    risk_zones = [
-        ([11.0150, 77.0000], "red",    "🔴 Singanallur — High Risk"),
-        ([10.9980, 76.9550], "red",    "🔴 Ukkadam — High Risk"),
-        ([11.0250, 76.9800], "orange", "🟡 Peelamedu — Moderate"),
-        ([11.0168, 76.9558], "green",  "🟢 Gandhipuram — Safe"),
-        ([11.0800, 76.9950], "green",  "🟢 Saravanampatti — Safe"),
-    ]
-    for loc, color, label in risk_zones:
-        folium.Circle(location=loc, radius=350, color=color, fill=True, fill_opacity=0.15, popup=label).add_to(m)
-
-    st_folium(m, width=None, height=560, returned_objects=[])
+    # Use key to prevent flicker on rerun
+    st_folium(m, width=None, height=560, returned_objects=[], key="main_incident_map")
 
     st.caption(
         "🔵 Blue markers = Police stations  |  🔴 Red = SOS  |  🟠 Orange = Route Deviation  |  🟣 Purple = Distress  |  Circles = Risk Zones"

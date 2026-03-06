@@ -31,10 +31,10 @@ st.markdown(
 html, body, [class*="css"]  { font-family: 'JetBrains Mono', monospace; }
 .stApp {
     background: 
-        radial-gradient(circle at 10% 10%, rgba(11, 61, 145, 0.05), transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(252, 61, 33, 0.05), transparent 40%),
-        #ffffff; /* Clean spacecraft white */
-    color: #1e293b;
+        radial-gradient(circle at 10% 10%, rgba(11, 61, 145, 0.1), transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(252, 61, 33, 0.1), transparent 40%),
+        #0f172a; /* Dark background */
+    color: #e2e8f0;
 }
 
 /* ── hide default chrome ──────────────── */
@@ -46,18 +46,18 @@ html, body, [class*="css"]  { font-family: 'JetBrains Mono', monospace; }
     font-family: 'Rajdhani', sans-serif;
     font-size: 5rem;
     font-weight: 700;
-    color: #0b3d91; /* NASA Meatball Blue */
+    color: #00e5ff; /* Cyan for dark mode */
     text-transform: uppercase;
     letter-spacing: -0.02em;
     line-height: 1.1;
     margin: 0;
-    text-shadow: 0 4px 15px rgba(11, 61, 145, 0.15);
+    text-shadow: 0 4px 15px rgba(0, 229, 255, 0.15);
 }
 
 .hero-sub {
     font-family: 'JetBrains Mono', monospace;
     font-size: 1.1rem;
-    color: #475569;
+    color: #cbd5e1;
     margin-top: 0.8rem;
     letter-spacing: 0.05em;
     font-weight: 500;
@@ -67,9 +67,9 @@ html, body, [class*="css"]  { font-family: 'JetBrains Mono', monospace; }
 .badge {
     display: inline-flex;
     align-items: center;
-    background: rgba(11, 61, 145, 0.08);
-    border: 1px solid rgba(11, 61, 145, 0.3);
-    color: #0b3d91;
+    background: rgba(0, 229, 255, 0.1);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    color: #00e5ff;
     font-size: 0.8rem;
     font-family: 'Rajdhani', sans-serif;
     font-weight: 700;
@@ -85,8 +85,8 @@ html, body, [class*="css"]  { font-family: 'JetBrains Mono', monospace; }
 
 .t-card {
     flex: 1 1 200px;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
+    background: #1e293b;
+    border: 1px solid #334155;
     border-radius: 4px;
     padding: 2.5rem 1.6rem;
     text-align: center;
@@ -94,20 +94,20 @@ html, body, [class*="css"]  { font-family: 'JetBrains Mono', monospace; }
     transition: all 0.3s ease;
     position: relative;
     overflow: hidden;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
 }
 .t-card::before {
     content: '';
     position: absolute;
     top: 0; left: 0;
     width: 4px; height: 100%;
-    background: #0b3d91;
+    background: #00e5ff;
     transition: 0.3s;
 }
 .t-card:hover {
-    border-color: #0b3d91;
+    border-color: #00e5ff;
     transform: translateY(-4px);
-    box-shadow: 0 12px 20px rgba(11, 61, 145, 0.1);
+    box-shadow: 0 12px 20px rgba(0, 229, 255, 0.1);
 }
 .t-card .icon  { 
     font-size: 3.5rem; 
@@ -115,37 +115,37 @@ html, body, [class*="css"]  { font-family: 'JetBrains Mono', monospace; }
     display: inline-block;
     transition: transform 0.4s ease;
 }
-.t-card:hover .icon { transform: scale(1.1); filter: drop-shadow(0 4px 8px rgba(11, 61, 145, 0.2));}
+.t-card:hover .icon { transform: scale(1.1); filter: drop-shadow(0 4px 8px rgba(0, 229, 255, 0.2));}
 
 .t-card .label {
     font-family: 'Rajdhani', sans-serif;
     font-size: 1.4rem;
     font-weight: 700;
-    color: #0f172a;
+    color: #00e5ff;
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
-.t-card .desc  { font-size: 0.8rem; color: #64748b; margin-top: 0.6rem; line-height: 1.5; font-weight: 400;}
+.t-card .desc  { font-size: 0.8rem; color: #cbd5e1; margin-top: 0.6rem; line-height: 1.5; font-weight: 400;}
 
 /* ── stat strip ───────────────────────── */
 .stat-strip {
     display: flex; gap: 1rem; flex-wrap: wrap;
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
+    background: #1e293b;
+    border: 1px solid #334155;
     border-radius: 4px;
     padding: 1.8rem;
     margin: 1.8rem 0;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
 }
-.stat-item { text-align: center; flex: 1 1 100px; border-right: 1px solid #e2e8f0; }
+.stat-item { text-align: center; flex: 1 1 100px; border-right: 1px solid #334155; }
 .stat-item:last-child { border-right: none; }
 .stat-val  { 
     font-family: 'Rajdhani', sans-serif;
     font-size: 2.2rem; 
     font-weight: 700; 
-    color: #0b3d91; 
+    color: #00e5ff; 
 }
-.stat-lbl  { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.2em; font-weight: 600; margin-top: 6px;}
+.stat-lbl  { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.2em; font-weight: 600; margin-top: 6px;}
 
 /* ── buttons ─────────────────────────── */
 div[data-testid="stButton"] > button {
@@ -156,26 +156,26 @@ div[data-testid="stButton"] > button {
     letter-spacing: 0.1em !important;
     text-transform: uppercase;
     transition: all 0.3s ease !important;
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    color: #0b3d91;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #00e5ff;
     padding: 0.5rem 1rem !important;
 }
 div[data-testid="stButton"] > button:hover {
-    background: rgba(11, 61, 145, 0.05);
-    box-shadow: 0 4px 10px rgba(11, 61, 145, 0.1) !important;
-    border-color: #0b3d91;
+    background: rgba(0, 229, 255, 0.1);
+    box-shadow: 0 4px 10px rgba(0, 229, 255, 0.2) !important;
+    border-color: #00e5ff;
 }
 div[data-testid="stButton"] > button[kind="primary"] {
     background: #fc3d21; /* NASA Red */
     border: none;
-    color: #ffffff;
+    color: #000000;
     box-shadow: 0 4px 10px rgba(252, 61, 33, 0.3);
 }
 div[data-testid="stButton"] > button[kind="primary"]:hover {
     background: #e02e12;
     box-shadow: 0 6px 15px rgba(252, 61, 33, 0.4) !important;
-    color: #ffffff;
+    color: #000000;
 }
 
 /* ── Hero SOS button modifier ── */
@@ -192,27 +192,32 @@ div[data-testid="stButton"] > button[kind="primary"]:hover {
 }
 
 /* ── divider ──────────────────────────── */
-hr { border-color: #cbd5e1 !important; margin: 2.5rem 0 !important; }
+hr { border-color: #334155 !important; margin: 2.5rem 0 !important; }
 
 /* ── metrics ──────────────────────────── */
 [data-testid="metric-container"] {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
+    background: #1e293b;
+    border: 1px solid #334155;
     border-radius: 4px;
     padding: 1.4rem;
     transition: all 0.3s ease;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
 }
 [data-testid="metric-container"]:hover {
-    box-shadow: 0 8px 15px rgba(11, 61, 145, 0.08);
-    border-color: #0b3d91;
+    box-shadow: 0 8px 15px rgba(0, 229, 255, 0.1);
+    border-color: #00e5ff;
 }
 [data-testid="stMetricValue"] {
     font-family: 'Rajdhani', sans-serif;
     font-weight: 700;
-    color: #0f172a;
+    color: #00e5ff;
 }
 [data-testid="stMetricLabel"] {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem !important;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #cbd5e1 !important;
     color: #64748b;
     text-transform: uppercase;
     letter-spacing: 0.15em;

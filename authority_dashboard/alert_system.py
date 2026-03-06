@@ -5,6 +5,11 @@ _DASH_DIR = os.path.dirname(os.path.abspath(__file__))
 if _DASH_DIR not in sys.path:
     sys.path.insert(0, _DASH_DIR)
 
+from db_utils import (
+    get_active_alerts, get_all_alerts, get_police_stations_as_dicts,
+    get_user_by_id, get_latest_wearable, resolve_alert, DB_AVAILABLE,
+)
+
 NAMES     = ["Priya S.", "Kavya R.", "Ananya M.", "Deepa K.", "Meena V.", "Lakshmi P.", "Renu T.", "Sujatha N."]
 LOCATIONS = ["Gandhipuram", "Singanallur", "Ukkadam", "Peelamedu", "TownHall", "Thudiyalur", "Podanur", "Saravanampatti"]
 MODES     = ["🚕 Taxi", "🚌 Bus 45B", "🚇 Metro Blue", "🚕 Taxi", "🚌 Bus 21G", "🚇 Metro Green"]
@@ -74,10 +79,10 @@ def show():
     st.divider()
 
     # ── Severity counts ───────────────────────────────────────────────────────
-    crit  = sum(1 for a in queue if a["severity"] == "CRITICAL" and not a["dispatched"])
-    high  = sum(1 for a in queue if a["severity"] == "HIGH"     and not a["dispatched"])
-    med   = sum(1 for a in queue if a["severity"] == "MEDIUM"   and not a["dispatched"])
-    total = len([a for a in queue if not a["dispatched"]])
+    crit  = sum(1 for a in active_alerts if a.alert_type=="SOS")
+    high  = sum(1 for a in active_alerts if a.alert_type=="ROUTE_DEVIATION")
+    med   = sum(1 for a in active_alerts if a.alert_type=="DISTRESS")
+    total = len(active_alerts)
 
     s1, s2, s3, s4 = st.columns(4)
     s1.metric("🚨 CRITICAL", crit)
@@ -87,9 +92,14 @@ def show():
 
     st.divider()
 
+    # Initialize session state queue if not exists
+    if "alert_queue" not in st.session_state:
+        st.session_state["alert_queue"] = []
+
     # ── Alert queue cards ─────────────────────────────────────────────────────
-    pending   = [a for a in queue if not a["dispatched"]]
-    completed = [a for a in queue if a["dispatched"]]
+    queue = st.session_state["alert_queue"]
+    pending   = [a for a in queue if not a.get("dispatched", False)]
+    completed = [a for a in queue if a.get("dispatched", False)]
 
     st.subheader(f"📥 Pending Alerts ({len(pending)})")
 
@@ -97,15 +107,27 @@ def show():
         st.success("✅ No pending alerts. All incidents handled.")
     else:
         for alert in pending:
-            ack_label = "✓ ACK" if alert["acknowledged"] else "NEW"
-            ack_color = "#10b981" if alert["acknowledged"] else "#ef4444"
+            ack_label = "✓ ACK" if alert.get("acknowledged", False) else "NEW"
+            ack_color = "#10b981" if alert.get("acknowledged", False) else "#ef4444"
+            alert_color = alert.get("color", "#ef4444")
+            alert_icon = alert.get("icon", "🚨")
+            alert_type = alert.get("type", "Alert")
+            alert_id = alert.get("id", "N/A")
+            alert_name = alert.get("name", "Unknown")
+            alert_location = alert.get("location", "Unknown")
+            alert_mode = alert.get("mode", "Unknown")
+            alert_hr = alert.get("hr", 0)
+            alert_station = alert.get("station", "Unknown")
+            alert_time = alert.get("time", "N/A")
+            alert_lat = alert.get("lat", "N/A")
+            alert_lon = alert.get("lon", "N/A")
 
             with st.container():
                 st.markdown(f"""
                 <div style="
                     background: #ffffff;
-                    border: 1px solid {alert['color']}44;
-                    border-left: 4px solid {alert['color']};
+                    border: 1px solid {alert_color}44;
+                    border-left: 4px solid {alert_color};
                     border-radius: 8px;
                     padding: 1rem 1.2rem;
                     margin-bottom: 0.6rem;
@@ -113,8 +135,8 @@ def show():
                     box-shadow: 0 1px 3px rgba(0,0,0,0.04);
                 ">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                    <span style="font-size:1rem; font-weight:700; color:{alert['color']}">
-                      {alert['icon']}  {alert['type']}  —  {alert['id']}
+                    <span style="font-size:1rem; font-weight:700; color:{alert_color}">
+                      {alert_icon}  {alert_type}  —  {alert_id}
                     </span>
                     <span style="
                       background: rgba(0,0,0,0.03);
@@ -125,20 +147,20 @@ def show():
                     ">{ack_label}</span>
                   </div>
                   <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:0.4rem; color:#64748b;">
-                    <div><b style="color:#0f172a">{alert['name']}</b><br><span style="font-size:0.7rem">Passenger</span></div>
-                    <div><b style="color:#0f172a">{alert['location']}</b><br><span style="font-size:0.7rem">Location</span></div>
-                    <div><b style="color:#0f172a">{alert['mode']}</b><br><span style="font-size:0.7rem">Mode</span></div>
-                    <div><b style="color:{'#ef4444' if alert['hr']>105 else '#10b981'}">{alert['hr']} BPM</b><br><span style="font-size:0.7rem">Heart Rate</span></div>
+                    <div><b style="color:#0f172a">{alert_name}</b><br><span style="font-size:0.7rem">Passenger</span></div>
+                    <div><b style="color:#0f172a">{alert_location}</b><br><span style="font-size:0.7rem">Location</span></div>
+                    <div><b style="color:#0f172a">{alert_mode}</b><br><span style="font-size:0.7rem">Mode</span></div>
+                    <div><b style="color:{'#ef4444' if alert_hr>105 else '#10b981'}">{alert_hr} BPM</b><br><span style="font-size:0.7rem">Heart Rate</span></div>
                   </div>
                   <div style="margin-top:0.5rem; color:#475569; font-size:0.7rem;">
-                    Nearest Station: {alert['station']}  ·  {alert['time']}  ·  {alert['lat']}, {alert['lon']}
+                    Nearest Station: {alert_station}  ·  {alert_time}  ·  {alert_lat}, {alert_lon}
                   </div>
                 </div>
                 """, unsafe_allow_html=True)
 
                 b1, b2, b3 = st.columns(3)
 
-                if not alert["acknowledged"]:
+                if not alert.get("acknowledged", False):
                     if b1.button("👁 Acknowledge", key=f"ack_{alert['id']}"):
                         alert["acknowledged"] = True
                         st.rerun()
@@ -148,13 +170,13 @@ def show():
                 if b2.button("🚓 Dispatch Police", key=f"disp_{alert['id']}"):
                     alert["dispatched"]   = True
                     alert["acknowledged"] = True
-                    st.success(f"🚓 Police dispatched from **{alert['station']}** to **{alert['location']}**")
+                    st.success(f"🚓 Police dispatched from **{alert_station}** to **{alert_location}**")
                     time.sleep(0.5)
                     st.rerun()
 
                 if b3.button("❌ Dismiss", key=f"dis_{alert['id']}"):
                     st.session_state["alert_queue"] = [
-                        a for a in st.session_state["alert_queue"] if a["id"] != alert["id"]
+                        a for a in st.session_state["alert_queue"] if a.get("id") != alert.get("id")
                     ]
                     st.rerun()
 

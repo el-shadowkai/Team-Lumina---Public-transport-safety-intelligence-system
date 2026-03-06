@@ -1,5 +1,5 @@
 import streamlit as st
-import folium, os, sys, datetime
+import folium, os, sys, datetime, random
 from streamlit_folium import st_folium
 
 _DASH_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -117,49 +117,35 @@ def _build_map(
             folium.Marker(
                 location=[inc["lat"], inc["lon"]],
                 popup=folium.Popup(
-                    f"<b>{re} {z['zone_name']}</b><br>Risk: {z['risk_level']} ({z['risk_score']:.0f})<br>"
-                    f"Crime: {z['crime_rate']} | Lighting: {z['lighting']} | Crowd: {z['crowd_density']}%",
+                    f"<b>{inc['name']}</b><br>Type: {inc['type']}<br>"
+                    f"Time: {inc['time']} | Heart Rate: {inc['hr']} BPM",
                     max_width=210),
-                tooltip=f"{re} {z['zone_name']} — {z['risk_level']}").add_to(m)
-            folium.Marker(location=[z["latitude"]+0.003, z["longitude"]],
-                icon=folium.DivIcon(
-                    html=f'<div style="font-family:monospace;font-size:10px;font-weight:700;'
-                         f'color:{rc};text-shadow:0 0 4px #000;white-space:nowrap;">{re} {z["zone_name"]}</div>',
-                    icon_size=(130,20), icon_anchor=(65,0))).add_to(m)
+                tooltip=f"{inc['type']} — {inc['name']}",
+                icon=folium.Icon(color=COLOR_MAP.get(inc["type"], "red"),
+                                 icon=ICON_MAP.get(inc["type"], "exclamation"), prefix="fa"),
+            ).add_to(m)
 
-    if show_police:
-        for ps in police:
-            folium.Marker(location=[ps["lat"],ps["lon"]],
-                popup=folium.Popup(f"<b>🚓 {ps['name']}</b><br>📞 {ps.get('phone','N/A')}", max_width=230),
-                tooltip=f"🚓 {ps['name']}",
-                icon=folium.Icon(color="blue", icon="shield", prefix="fa")).add_to(m)
-
-    if show_alerts_flag:
-        for a in alerts:
-            if filter_type != "All" and a.alert_type != filter_type: continue
-            if not a.latitude or not a.longitude: continue
-            u = get_user_by_id(a.user_id)
-            w = get_latest_wearable(a.user_id)
-            name = u.name if u else f"User #{a.user_id}"
-            hr   = w.heart_rate if w else "N/A"
-            if a.alert_id == selected_id:
-                folium.Circle(location=[a.latitude,a.longitude], radius=250,
-                              color="#ffffff", fill=False, weight=2).add_to(m)
-            folium.Marker(location=[a.latitude,a.longitude],
-                popup=folium.Popup(
-                    f"<div style='font-family:monospace;font-size:12px;'><b>{a.alert_type}</b><br>"
-                    f"👤 {name}<br>📞 {u.phone if u else 'N/A'}<br>❤️ {hr} BPM<br>"
-                    f"🕒 {a.created_at.strftime('%H:%M')}<br>📍 {a.latitude:.4f},{a.longitude:.4f}</div>",
-                    max_width=240),
-                tooltip=f"{a.alert_type} — {name}",
-                icon=folium.Icon(color=ALERT_COLOR.get(a.alert_type,"red"),
-                                 icon=ALERT_ICON.get(a.alert_type,"exclamation"), prefix="fa")).add_to(m)
     folium.LayerControl().add_to(m)
     return m
 
 def show():
     st.title("🗺 Live Incident Monitor Map")
     st.write("Real-time satellite view of live passenger alerts, police stations & risk zones from the database.")
+    
+    # Add CSS for smooth map transitions - prevent flicker
+    st.markdown("""
+    <style>
+    [data-testid="stIFrame"] {
+        transition: opacity 0.3s ease-in-out !important;
+        animation: mapSmooth 0.4s ease-out;
+    }
+    @keyframes mapSmooth {
+        from { opacity: 0.95; }
+        to { opacity: 1; }
+    }
+    </style>
+    """, unsafe_allow_html=True)
+    
     st.divider()
 
     if "selected_map_alert" not in st.session_state:
@@ -180,13 +166,7 @@ def show():
     show_police = c1.checkbox("🚓 Police",    value=True)
     show_zones  = c2.checkbox("⚠️ Risk Zones", value=True)
     show_inc    = c3.checkbox("🚨 Alerts",     value=True)
-    ft          = c4.selectbox("Filter",["All","SOS","ROUTE_DEVIATION","DISTRESS","ZONE"])
-
-    show_police     = ctrl1.checkbox("🚓 Police Stations", value=True)
-    show_risk_zones = ctrl2.checkbox("⚠️ Risk Zones",      value=True)
-    show_incidents  = ctrl3.checkbox("🚨 Incidents",       value=True)
-    filter_type     = ctrl4.selectbox("Filter Incidents", ["All", "SOS", "Route Deviation", "Heart Rate Spike", "High Risk Zone"])
-    map_style       = ctrl5.selectbox("Map Style", ["cartodbpositron", "cartodbdark_matter", "OpenStreetMap"])
+    filter_type = c4.selectbox("Filter",["All","SOS","ROUTE_DEVIATION","DISTRESS","ZONE"])
 
     st.markdown("""
     <div style="
@@ -213,73 +193,16 @@ def show():
 
     st.divider()
 
-    st.markdown("### 👥 Live Passengers — Click to Select & Highlight on Map")
-    filtered = [a for a in alerts if ft=="All" or a.alert_type==ft]
-
-    if not filtered:
-        st.success("No active incidents." if DB_AVAILABLE else "⚠️ Connect backend to see live passengers.")
-        return
-
-    if not active_list:
-        st.success("No active incidents match the current filter.")
-    else:
-        for inc in active_list:
-            type_color = {"SOS": "#ef4444", "Route Deviation": "#f59e0b",
-                          "Heart Rate Spike": "#8b5cf6", "High Risk Zone": "#0ea5e9"}.get(inc["type"], "#10b981")
-
-        st.markdown(f"""
-        <div style="background:{'rgba(255,255,255,0.06)' if is_sel else 'rgba(255,255,255,0.02)'};
-                    border:{'2px solid '+ac if is_sel else '1px solid '+ac+'44'};
-                    border-left:4px solid {ac};border-radius:8px;padding:10px 16px;
-                    margin-bottom:4px;display:flex;align-items:center;gap:16px;font-size:0.82rem;">
-          <div style="min-width:120px;">
-            <div style="font-weight:700;color:#e2e8f0;">{name}</div>
-            <div style="font-size:0.7rem;color:#00e5ff;font-family:monospace;">{phone}</div>
-          </div>
-          <div style="flex:1;">
-            <span style="color:{ac};font-weight:600;">{a.alert_type}</span>
-            <span style="color:#475569;font-size:0.72rem;"> · 📍{a.latitude:.4f},{a.longitude:.4f}</span>
-          </div>
-          <div style="color:{hrc};font-family:monospace;min-width:70px;">❤️ {hr} BPM</div>
-          <div style="color:#334155;font-size:0.72rem;">{a.created_at.strftime('%H:%M')}</div>
-          {'<div style="color:'+ac+';font-size:0.7rem;font-weight:700;">◀ SELECTED</div>' if is_sel else ''}
-        </div>""", unsafe_allow_html=True)
-
-        b1,b2,b3 = st.columns([1,1,4])
-        if b1.button("🔼 Deselect" if is_sel else "📍 Select",
-                     key=f"sel_{a.alert_id}", use_container_width=True):
-            st.session_state["selected_map_alert"] = None if is_sel else a.alert_id
-            st.rerun()
-        if b2.button("🚓 Dispatch", key=f"mm_disp_{a.alert_id}", use_container_width=True):
-            st.success(f"Dispatched to {name} at {a.latitude},{a.longitude}")
-
-        if is_sel:
-            st.markdown(f"""
-            <div style="background:rgba(0,229,255,0.04);border:1px solid rgba(0,229,255,0.2);
-                        border-radius:8px;padding:12px 18px;margin:4px 0 12px 0;font-size:0.82rem;">
-              <div style="color:#00e5ff;font-size:0.7rem;letter-spacing:0.12em;
-                          margin-bottom:10px;font-family:monospace;">👤 PASSENGER DETAIL — {name}</div>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
-                <div><div style="color:#475569;font-size:0.68rem;">NAME</div>
-                     <div style="color:#e2e8f0;font-weight:600;">{name}</div></div>
-                <div><div style="color:#475569;font-size:0.68rem;">PHONE</div>
-                     <div style="color:#e2e8f0;">{phone}</div></div>
-                <div><div style="color:#475569;font-size:0.68rem;">HEART RATE</div>
-                     <div style="color:{hrc};font-weight:700;">{hr} BPM</div></div>
-                <div><div style="color:#475569;font-size:0.68rem;">ALERT TYPE</div>
-                     <div style="color:{ac};font-weight:600;">{a.alert_type}</div></div>
-                <div><div style="color:#475569;font-size:0.68rem;">LAT</div>
-                     <div style="color:#e2e8f0;font-family:monospace;">{a.latitude}</div></div>
-                <div><div style="color:#475569;font-size:0.68rem;">LON</div>
-                     <div style="color:#e2e8f0;font-family:monospace;">{a.longitude}</div></div>
-                <div><div style="color:#475569;font-size:0.68rem;">ALERT ID</div>
-                     <div style="color:#e2e8f0;font-family:monospace;">ALT-{a.alert_id}</div></div>
-                <div><div style="color:#475569;font-size:0.68rem;">TIME</div>
-                     <div style="color:#e2e8f0;">{a.created_at.strftime('%H:%M:%S')}</div></div>
-              </div>
-            </div>""", unsafe_allow_html=True)
-
-    st.divider()
-    if st.button("🔄 Refresh Map", use_container_width=True):
-        st.session_state["selected_map_alert"] = None
-        st.rerun()
+    # Build map
+    incidents = _gen_live_incidents(15)
+    map_obj = _build_map(
+        incidents=incidents,
+        police_stations=police,
+        show_police=show_police,
+        show_risk_zones=show_zones,
+        show_incidents=show_inc,
+        filter_type=filter_type,
+    )
+    
+    # Use key to prevent flicker on rerun - smooth map updates
+    st_folium(map_obj, width=st.session_state.get("map_width", 1350), height=500, key="incident_monitor_map")
